@@ -333,7 +333,7 @@ export default function Community() {
 
                   {/* Post image */}
                   {post.image_url && (
-                    <img src={post.image_url} alt="Post" className="w-full rounded-lg object-cover max-h-80" />
+                    <img src={post.image_url} alt="Post" className="w-full rounded-lg object-cover max-h-72 sm:max-h-none sm:object-contain sm:bg-muted/30" />
                   )}
 
                   {/* Actions */}
