@@ -108,7 +108,7 @@ export default function AdminAI() {
         category: r.category || "geral",
         goal: r.goal || "geral",
         image_url: recipeImageUrl || null,
-        published: false,
+        published: r.published || false,
       }).select("id").single();
 
       if (recipeError) throw recipeError;
