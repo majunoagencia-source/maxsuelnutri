@@ -19,6 +19,9 @@ import Evolution from "./pages/Evolution";
 import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 import Admin from "./pages/Admin";
+import Recipes from "./pages/Recipes";
+import RecipeDetail from "./pages/RecipeDetail";
+import AdminRecipes from "./pages/AdminRecipes";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
