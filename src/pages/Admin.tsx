@@ -3,7 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Activity } from "lucide-react";
+import { Users, Activity, UtensilsCrossed } from "lucide-react";
+import { Link } from "react-router-dom";
 
 interface UserProfile {
   id: string;
