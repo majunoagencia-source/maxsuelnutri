@@ -6,8 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Trash2, Apple, Beef, Wheat, Droplet, Leaf, Search, Camera, Image } from "lucide-react";
+import { Plus, Trash2, Apple, Beef, Wheat, Droplet, Leaf, Search, Camera, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { foodDatabase, findFood, calculateNutrition, FoodItem } from "@/lib/foodDatabase";
 import { MacroPieChart } from "@/components/charts/MacroPieChart";
@@ -50,6 +51,28 @@ interface Meal {
   photo_url: string | null;
 }
 
+interface IngredientEntry {
+  id: string;
+  name: string;
+  matchedFood: FoodItem | null;
+  quantity: string;
+  unit: string;
+}
+
+interface MealSummary {
+  calories: number; protein: number; carbs: number; fat: number; fiber: number;
+  items: string[];
+}
+
+let ingredientIdCounter = 0;
+const newIngredient = (): IngredientEntry => ({
+  id: String(++ingredientIdCounter),
+  name: "",
+  matchedFood: null,
+  quantity: "1",
+  unit: "porção",
+});
+
 export default function Nutrition() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -58,33 +81,59 @@ export default function Nutrition() {
 
   const [meals, setMeals] = useState<Meal[]>([]);
   const [mealType, setMealType] = useState("lunch");
-  const [desc, setDesc] = useState("");
-  const [quantityValue, setQuantityValue] = useState("1");
-  const [unit, setUnit] = useState("porção");
   const [mealTime, setMealTime] = useState("12:00");
   const [notes, setNotes] = useState("");
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [calorieGoal, setCalorieGoal] = useState(0);
 
-  const [matchedFood, setMatchedFood] = useState<FoodItem | null>(null);
+  // Multi-ingredient state
+  const [ingredients, setIngredients] = useState<IngredientEntry[]>([newIngredient()]);
+  const [activeIngredientId, setActiveIngredientId] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<FoodItem[]>([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
 
+  // Summary dialog
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [lastSummary, setLastSummary] = useState<MealSummary | null>(null);
+
+  // Search suggestions for active ingredient
   useEffect(() => {
-    const q = desc.toLowerCase().trim();
-    if (q.length < 2) { setSuggestions([]); setMatchedFood(null); return; }
+    const active = ingredients.find(i => i.id === activeIngredientId);
+    if (!active) { setSuggestions([]); return; }
+    const q = active.name.toLowerCase().trim();
+    if (q.length < 2) { setSuggestions([]); return; }
     const matches = foodDatabase.filter(f =>
       f.name.toLowerCase().includes(q) || f.aliases.some(a => a.includes(q) || q.includes(a))
     ).slice(0, 5);
     setSuggestions(matches);
-    setMatchedFood(findFood(q));
-  }, [desc]);
+  }, [ingredients, activeIngredientId]);
 
-  const computedNutrition = useMemo(() => {
-    if (!matchedFood) return null;
-    return calculateNutrition(matchedFood, parseFloat(quantityValue) || 1, unit);
-  }, [matchedFood, quantityValue, unit]);
+  const updateIngredient = (id: string, updates: Partial<IngredientEntry>) => {
+    setIngredients(prev => prev.map(i => i.id === id ? { ...i, ...updates } : i));
+  };
+
+  const removeIngredient = (id: string) => {
+    setIngredients(prev => prev.length <= 1 ? prev : prev.filter(i => i.id !== id));
+  };
+
+  const selectSuggestion = (ingredientId: string, food: FoodItem) => {
+    updateIngredient(ingredientId, { name: food.name, matchedFood: food, quantity: "1", unit: "porção" });
+    setActiveIngredientId(null);
+    setSuggestions([]);
+  };
+
+  // Compute totals for all ingredients
+  const ingredientsTotals = useMemo(() => {
+    let cal = 0, p = 0, c = 0, f = 0, fi = 0;
+    for (const ing of ingredients) {
+      if (!ing.matchedFood) continue;
+      const n = calculateNutrition(ing.matchedFood, parseFloat(ing.quantity) || 1, ing.unit);
+      cal += n.calories; p += n.protein; c += n.carbs; f += n.fat; fi += n.fiber;
+    }
+    return { calories: cal, protein: p, carbs: c, fat: f, fiber: fi };
+  }, [ingredients]);
+
+  const hasValidIngredients = ingredients.some(i => i.name.trim().length > 0);
 
   const loadMeals = useCallback(async () => {
     if (!user) return;
@@ -94,7 +143,6 @@ export default function Nutrition() {
 
   useEffect(() => { loadMeals(); }, [loadMeals]);
 
-  // Load calorie goal
   useEffect(() => {
     if (!user) return;
     supabase.from("profiles").select("current_weight, height_cm, age, sex, activity_level, main_goal").eq("id", user.id).single()
@@ -105,11 +153,6 @@ export default function Nutrition() {
         }
       });
   }, [user]);
-
-  const selectSuggestion = (food: FoodItem) => {
-    setDesc(food.name); setMatchedFood(food); setShowSuggestions(false);
-    setUnit("porção"); setQuantityValue("1");
-  };
 
   const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -129,32 +172,49 @@ export default function Nutrition() {
   };
 
   const addMeal = async () => {
-    if (!user || !desc.trim()) return;
-    const qty = parseFloat(quantityValue) || 1;
-    let cal = 0, p = 0, c = 0, f = 0, fi = 0, proc = "natural", glyc = "low";
-    let quantityStr = `${qty} ${unit}`;
-    if (matchedFood && computedNutrition) {
-      cal = computedNutrition.calories; p = computedNutrition.protein;
-      c = computedNutrition.carbs; f = computedNutrition.fat; fi = computedNutrition.fiber;
-      proc = computedNutrition.processing; glyc = computedNutrition.glycemic;
-      quantityStr = `${qty} ${unit} (~${computedNutrition.grams}g)`;
-    }
+    if (!user || !hasValidIngredients) return;
 
     const photoUrl = await uploadPhoto();
+    const allDescriptions: string[] = [];
+    let totalCal = 0, totalP = 0, totalC = 0, totalF = 0, totalFi = 0;
+    const quantityParts: string[] = [];
+
+    for (const ing of ingredients) {
+      if (!ing.name.trim()) continue;
+      allDescriptions.push(ing.name.trim());
+      const qty = parseFloat(ing.quantity) || 1;
+      if (ing.matchedFood) {
+        const n = calculateNutrition(ing.matchedFood, qty, ing.unit);
+        totalCal += n.calories; totalP += n.protein; totalC += n.carbs;
+        totalF += n.fat; totalFi += n.fiber;
+        quantityParts.push(`${ing.name}: ${qty} ${ing.unit} (~${n.grams}g)`);
+      } else {
+        quantityParts.push(`${ing.name}: ${qty} ${ing.unit}`);
+      }
+    }
+
+    const description = allDescriptions.join(", ");
+    const quantity = quantityParts.join(" | ");
 
     const { error } = await supabase.from("meals").insert({
       user_id: user.id, meal_date: today, meal_type: mealType,
-      description: desc.trim(), quantity: quantityStr, meal_time: mealTime,
-      notes: notes.trim(), calories: cal, protein: p, carbs: c, fat: f,
-      fiber: fi, processing_level: proc, glycemic_impact: glyc,
+      description, quantity, meal_time: mealTime,
+      notes: notes.trim(), calories: totalCal, protein: totalP,
+      carbs: totalC, fat: totalF, fiber: totalFi,
+      processing_level: "natural", glycemic_impact: "low",
       photo_url: photoUrl,
     });
 
     if (error) {
       toast({ title: "Erro", description: error.message, variant: "destructive" });
     } else {
-      setDesc(""); setQuantityValue("1"); setNotes(""); setMatchedFood(null);
-      setPhotoFile(null); setPhotoPreview(null);
+      setLastSummary({
+        calories: totalCal, protein: totalP, carbs: totalC,
+        fat: totalF, fiber: totalFi, items: allDescriptions,
+      });
+      setSummaryOpen(true);
+      setIngredients([newIngredient()]);
+      setNotes(""); setPhotoFile(null); setPhotoPreview(null);
       loadMeals();
     }
   };
@@ -175,7 +235,6 @@ export default function Nutrition() {
     { cal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 }
   );
 
-  // Group meals by type
   const mealsByType = meals.reduce<Record<string, Meal[]>>((acc, m) => {
     if (!acc[m.meal_type]) acc[m.meal_type] = [];
     acc[m.meal_type].push(m);
@@ -212,10 +271,10 @@ export default function Nutrition() {
       {/* Daily totals cards */}
       <div className="grid grid-cols-5 gap-2">
         {[
-          { icon: Apple, label: "Calorias", value: `${totals.cal}`, unit: "kcal", color: "text-wellness-pink" },
+          { icon: Apple, label: "Calorias", value: `${totals.cal}`, unit: "kcal", color: "text-destructive" },
           { icon: Beef, label: "Proteína", value: `${totals.protein.toFixed(0)}`, unit: "g", color: "text-destructive" },
-          { icon: Wheat, label: "Carbos", value: `${totals.carbs.toFixed(0)}`, unit: "g", color: "text-wellness-orange" },
-          { icon: Droplet, label: "Gordura", value: `${totals.fat.toFixed(0)}`, unit: "g", color: "text-wellness-blue" },
+          { icon: Wheat, label: "Carbos", value: `${totals.carbs.toFixed(0)}`, unit: "g", color: "text-accent-foreground" },
+          { icon: Droplet, label: "Gordura", value: `${totals.fat.toFixed(0)}`, unit: "g", color: "text-primary" },
           { icon: Leaf, label: "Fibras", value: `${totals.fiber.toFixed(0)}`, unit: "g", color: "text-primary" },
         ].map((t) => (
           <Card key={t.label}>
@@ -228,10 +287,10 @@ export default function Nutrition() {
         ))}
       </div>
 
-      {/* Add meal form */}
+      {/* Add meal form — multi-ingredient */}
       <Card>
         <CardHeader><CardTitle className="text-base">Registrar Refeição</CardTitle></CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <Select value={mealType} onValueChange={setMealType}>
               <SelectTrigger><SelectValue /></SelectTrigger>
@@ -242,49 +301,89 @@ export default function Nutrition() {
             <Input type="time" value={mealTime} onChange={(e) => setMealTime(e.target.value)} />
           </div>
 
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Nome do alimento (ex: arroz, frango, banana)"
-              value={desc} onChange={(e) => { setDesc(e.target.value); setShowSuggestions(true); }}
-              onFocus={() => setShowSuggestions(true)} className="pl-10" />
-            {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute z-10 top-full mt-1 w-full bg-card border rounded-lg shadow-lg max-h-48 overflow-y-auto">
-                {suggestions.map(s => (
-                  <button key={s.name} onClick={() => selectSuggestion(s)}
-                    className="w-full text-left px-4 py-2 hover:bg-secondary text-sm border-b last:border-0 transition-colors">
-                    <span className="font-medium">{s.name}</span>
-                    <span className="text-xs text-muted-foreground ml-2">{s.calories}kcal/100g</span>
-                  </button>
-                ))}
+          {/* Ingredients list */}
+          <div className="space-y-3">
+            <p className="text-xs font-semibold text-muted-foreground">Ingredientes da refeição</p>
+            {ingredients.map((ing, idx) => (
+              <div key={ing.id} className="rounded-lg border bg-muted/30 p-3 space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-muted-foreground w-5 shrink-0">{idx + 1}.</span>
+                  <div className="relative flex-1">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                    <Input
+                      placeholder="Nome do alimento (ex: arroz, frango)"
+                      value={ing.name}
+                      onChange={e => {
+                        updateIngredient(ing.id, { name: e.target.value, matchedFood: findFood(e.target.value) });
+                        setActiveIngredientId(ing.id);
+                      }}
+                      onFocus={() => setActiveIngredientId(ing.id)}
+                      className="pl-8 h-9 text-sm"
+                    />
+                    {activeIngredientId === ing.id && suggestions.length > 0 && (
+                      <div className="absolute z-20 top-full mt-1 w-full bg-card border rounded-lg shadow-lg max-h-40 overflow-y-auto">
+                        {suggestions.map(s => (
+                          <button key={s.name} onClick={() => selectSuggestion(ing.id, s)}
+                            className="w-full text-left px-3 py-2 hover:bg-secondary text-sm border-b last:border-0 transition-colors">
+                            <span className="font-medium">{s.name}</span>
+                            <span className="text-xs text-muted-foreground ml-2">{s.calories}kcal/100g</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {ingredients.length > 1 && (
+                    <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => removeIngredient(ing.id)}>
+                      <X className="h-3.5 w-3.5 text-destructive" />
+                    </Button>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Input type="number" step="0.5" min="0.5" placeholder="Qtd"
+                    value={ing.quantity} onChange={e => updateIngredient(ing.id, { quantity: e.target.value })}
+                    className="h-8 text-sm" />
+                  <Select value={ing.unit} onValueChange={v => updateIngredient(ing.id, { unit: v })}>
+                    <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {unitOptions.map(u => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {ing.matchedFood && (
+                  <div className="flex gap-1.5 flex-wrap">
+                    <Badge variant="secondary" className="text-[10px]">
+                      {calculateNutrition(ing.matchedFood, parseFloat(ing.quantity) || 1, ing.unit).calories} kcal
+                    </Badge>
+                    <Badge variant="secondary" className="text-[10px]">
+                      P: {calculateNutrition(ing.matchedFood, parseFloat(ing.quantity) || 1, ing.unit).protein.toFixed(0)}g
+                    </Badge>
+                    <Badge variant="secondary" className="text-[10px]">
+                      C: {calculateNutrition(ing.matchedFood, parseFloat(ing.quantity) || 1, ing.unit).carbs.toFixed(0)}g
+                    </Badge>
+                    <Badge variant="secondary" className="text-[10px]">
+                      G: {calculateNutrition(ing.matchedFood, parseFloat(ing.quantity) || 1, ing.unit).fat.toFixed(0)}g
+                    </Badge>
+                  </div>
+                )}
               </div>
-            )}
+            ))}
+            <Button type="button" variant="outline" size="sm" onClick={() => setIngredients(prev => [...prev, newIngredient()])} className="w-full gap-1.5">
+              <Plus className="h-3.5 w-3.5" /> Adicionar ingrediente
+            </Button>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Quantidade</label>
-              <Input type="number" step="0.5" min="0.5" value={quantityValue} onChange={e => setQuantityValue(e.target.value)} />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Unidade</label>
-              <Select value={unit} onValueChange={setUnit}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {unitOptions.map(u => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {matchedFood && computedNutrition && (
+          {/* Live totals preview */}
+          {ingredientsTotals.calories > 0 && (
             <Card className="border-primary/30 bg-primary/5">
-              <CardContent className="p-3">
-                <p className="text-xs font-medium text-primary mb-2">✅ Valores calculados</p>
-                <MacroBarChart protein={computedNutrition.protein} carbs={computedNutrition.carbs} fat={computedNutrition.fat} fiber={computedNutrition.fiber} calories={computedNutrition.calories} />
-                <div className="flex gap-2 mt-2 flex-wrap">
-                  <Badge variant="secondary" className="text-[10px]">{computedNutrition.calories} kcal</Badge>
-                  <Badge variant="secondary" className="text-[10px]">{processingLabels[computedNutrition.processing]?.label}</Badge>
-                  <Badge variant="secondary" className="text-[10px]">~{computedNutrition.grams}g</Badge>
+              <CardContent className="p-3 space-y-2">
+                <p className="text-xs font-medium text-primary">📊 Prévia da refeição</p>
+                <MacroBarChart protein={ingredientsTotals.protein} carbs={ingredientsTotals.carbs} fat={ingredientsTotals.fat} fiber={ingredientsTotals.fiber} calories={ingredientsTotals.calories} />
+                <div className="flex gap-2 flex-wrap">
+                  <Badge variant="secondary" className="text-[10px]">{ingredientsTotals.calories} kcal</Badge>
+                  <Badge variant="secondary" className="text-[10px]">P: {ingredientsTotals.protein.toFixed(0)}g</Badge>
+                  <Badge variant="secondary" className="text-[10px]">C: {ingredientsTotals.carbs.toFixed(0)}g</Badge>
+                  <Badge variant="secondary" className="text-[10px]">G: {ingredientsTotals.fat.toFixed(0)}g</Badge>
+                  <Badge variant="secondary" className="text-[10px]">F: {ingredientsTotals.fiber.toFixed(0)}g</Badge>
                 </div>
               </CardContent>
             </Card>
@@ -310,13 +409,59 @@ export default function Nutrition() {
 
           <Textarea placeholder="Observações (opcional)" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={500} />
 
-          <Button onClick={addMeal} className="w-full" disabled={!desc.trim()}>
-            <Plus className="h-4 w-4 mr-1" /> Adicionar Refeição
+          <Button onClick={addMeal} className="w-full" disabled={!hasValidIngredients}>
+            <Plus className="h-4 w-4 mr-1" /> Registrar Refeição
           </Button>
         </CardContent>
       </Card>
 
-      {/* Meals grouped by type with charts */}
+      {/* Summary popup dialog */}
+      <Dialog open={summaryOpen} onOpenChange={setSummaryOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-base">✅ Refeição Registrada!</DialogTitle>
+          </DialogHeader>
+          {lastSummary && (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                {mealTypeLabels[mealType] || "Refeição"}: <span className="font-medium text-foreground">{lastSummary.items.join(", ")}</span>
+              </p>
+
+              <div className="grid grid-cols-5 gap-1.5 text-center">
+                {[
+                  { label: "Calorias", value: lastSummary.calories, unit: "kcal", color: "text-destructive" },
+                  { label: "Proteína", value: `${lastSummary.protein.toFixed(0)}`, unit: "g", color: "text-destructive" },
+                  { label: "Carbos", value: `${lastSummary.carbs.toFixed(0)}`, unit: "g", color: "text-accent-foreground" },
+                  { label: "Gordura", value: `${lastSummary.fat.toFixed(0)}`, unit: "g", color: "text-primary" },
+                  { label: "Fibras", value: `${lastSummary.fiber.toFixed(0)}`, unit: "g", color: "text-primary" },
+                ].map(t => (
+                  <div key={t.label} className="bg-muted/50 rounded-md p-2">
+                    <p className={`text-sm font-bold ${t.color}`}>{t.value}</p>
+                    <p className="text-[9px] text-muted-foreground">{t.unit}</p>
+                  </div>
+                ))}
+              </div>
+
+              <MacroPieChart protein={lastSummary.protein} carbs={lastSummary.carbs} fat={lastSummary.fat} size={120} />
+
+              <MacroBarChart protein={lastSummary.protein} carbs={lastSummary.carbs} fat={lastSummary.fat} fiber={lastSummary.fiber} calories={lastSummary.calories} />
+
+              {calorieGoal > 0 && (
+                <div className="text-center">
+                  <CalorieGauge consumed={totals.cal} goal={calorieGoal} />
+                  <p className="text-[10px] text-muted-foreground mt-1">Progresso diário após esta refeição</p>
+                </div>
+              )}
+
+              <Button variant="outline" className="w-full" onClick={() => setSummaryOpen(false)}>
+                Fechar
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Meals grouped by type */}
       {Object.entries(mealsByType).map(([type, typeMeals]) => {
         const typeTotal = typeMeals.reduce((acc, m) => ({
           cal: acc.cal + (m.calories || 0),
@@ -342,7 +487,6 @@ export default function Nutrition() {
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
-              {/* Mini macro chart per meal type */}
               {typeTotal.cal > 0 && (
                 <div className="bg-secondary/50 rounded-lg p-3">
                   <MacroPieChart protein={typeTotal.protein} carbs={typeTotal.carbs} fat={typeTotal.fat} size={80} />
@@ -362,7 +506,6 @@ export default function Nutrition() {
                         <p className="text-sm font-medium">{m.description}</p>
                         <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
                           <span className="text-[10px] text-muted-foreground">{m.meal_time?.slice(0, 5)}</span>
-                          {m.quantity && <span className="text-[10px] text-muted-foreground">· {m.quantity}</span>}
                           <Badge variant="outline" className={`text-[9px] ${proc.color}`}>{proc.label}</Badge>
                           <Badge variant="outline" className={`text-[9px] ${glyc.color}`}>IG: {glyc.label}</Badge>
                         </div>
