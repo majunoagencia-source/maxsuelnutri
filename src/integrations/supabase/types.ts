@@ -669,6 +669,7 @@ export type Database = {
           meal_time: string | null
           meal_type: string
           notes: string | null
+          photo_url: string | null
           processing_level: string | null
           protein: number | null
           quantity: string | null
@@ -687,6 +688,7 @@ export type Database = {
           meal_time?: string | null
           meal_type?: string
           notes?: string | null
+          photo_url?: string | null
           processing_level?: string | null
           protein?: number | null
           quantity?: string | null
@@ -705,6 +707,7 @@ export type Database = {
           meal_time?: string | null
           meal_type?: string
           notes?: string | null
+          photo_url?: string | null
           processing_level?: string | null
           protein?: number | null
           quantity?: string | null
