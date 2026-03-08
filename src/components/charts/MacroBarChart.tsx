@@ -31,7 +31,7 @@ export function MacroBarChart({ protein, carbs, fat, fiber }: MacroBarChartProps
         <BarChart data={data} barSize={28}>
           <XAxis dataKey="name" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
           <YAxis hide />
-          <Bar dataKey="value" radius={[6, 6, 0, 0]} label={{ position: "top", fontSize: 10, fontWeight: 600 }}>
+          <Bar dataKey="value" radius={[6, 6, 0, 0]} label={{ position: "top", fontSize: 10, fontWeight: 600, formatter: (v: number) => v % 1 === 0 ? v : v.toFixed(1) }}>
             {data.map((d) => (
               <Cell key={d.name} fill={COLORS[d.name]} />
             ))}
