@@ -85,6 +85,17 @@ export default function Admin() {
         </Card>
       </div>
 
+      {/* Quick admin links */}
+      <Card>
+        <CardContent className="p-4">
+          <Button asChild variant="outline" className="w-full">
+            <Link to="/admin/recipes" className="flex items-center gap-2">
+              <UtensilsCrossed className="h-4 w-4" /> Gerenciar Receitas
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+
       {/* Users list */}
       <Card>
         <CardHeader>
