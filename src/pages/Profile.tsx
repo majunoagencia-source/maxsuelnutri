@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,12 +6,17 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Camera } from "lucide-react";
 import { calculateBMI, getBMICategory, calculateBMR, calculateTDEE, calculateCalorieGoal, goalLabels, activityLabels } from "@/lib/calculations";
 
 export default function Profile() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState({
     name: "",
     age: "",
@@ -27,7 +32,7 @@ export default function Profile() {
     if (!user) return;
     supabase
       .from("profiles")
-      .select("name, age, sex, height_cm, current_weight, goal_weight, activity_level, main_goal")
+      .select("name, age, sex, height_cm, current_weight, goal_weight, activity_level, main_goal, avatar_url")
       .eq("id", user.id)
       .single()
       .then(({ data }) => {
@@ -42,9 +47,33 @@ export default function Profile() {
             activity_level: data.activity_level || "moderate",
             main_goal: data.main_goal || "lose_weight",
           });
+          setAvatarUrl(data.avatar_url);
         }
       });
   }, [user]);
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    setUploadingAvatar(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `${user.id}/avatar.${ext}`;
+      // Remove old avatar if exists
+      await supabase.storage.from("avatars").remove([path]);
+      const { error: upErr } = await supabase.storage.from("avatars").upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+      const url = `${data.publicUrl}?t=${Date.now()}`;
+      await supabase.from("profiles").update({ avatar_url: url }).eq("id", user.id);
+      setAvatarUrl(url);
+      toast({ title: "Foto atualizada! ✅" });
+    } catch (err: any) {
+      toast({ title: "Erro ao enviar foto", description: err.message, variant: "destructive" });
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   const handleSave = async () => {
     if (!user) return;
@@ -80,9 +109,35 @@ export default function Profile() {
   const tdee = bmr ? calculateTDEE(bmr, form.activity_level) : 0;
   const calorieGoal = tdee ? calculateCalorieGoal(tdee, form.main_goal) : 0;
 
+  const initials = form.name ? form.name.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase() : "👤";
+
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">👤 Meu Perfil</h1>
+
+      {/* Avatar section */}
+      <div className="flex flex-col items-center gap-3">
+        <div className="relative group cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+          <Avatar className="h-24 w-24 border-4 border-primary/20">
+            {avatarUrl ? (
+              <AvatarImage src={avatarUrl} alt={form.name} />
+            ) : null}
+            <AvatarFallback className="text-2xl bg-primary/10 text-primary">{initials}</AvatarFallback>
+          </Avatar>
+          <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+            <Camera className="h-6 w-6 text-white" />
+          </div>
+          {uploadingAvatar && (
+            <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50">
+              <div className="h-6 w-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            </div>
+          )}
+        </div>
+        <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
+        <Button variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploadingAvatar}>
+          {uploadingAvatar ? "Enviando..." : "📷 Alterar foto"}
+        </Button>
+      </div>
 
       <Card>
         <CardHeader>
