@@ -35,6 +35,8 @@ const App = () => (
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/" element={<ProtectedRoute><Layout><Dashboard /></Layout></ProtectedRoute>} />
             <Route path="/diary" element={<ProtectedRoute><Layout><Diary /></Layout></ProtectedRoute>} />
+            <Route path="/nutrition" element={<ProtectedRoute><Layout><Nutrition /></Layout></ProtectedRoute>} />
+            <Route path="/energy-balance" element={<ProtectedRoute><Layout><EnergyBalance /></Layout></ProtectedRoute>} />
             <Route path="/fasting" element={<ProtectedRoute><Layout><Fasting /></Layout></ProtectedRoute>} />
             <Route path="/hydration" element={<ProtectedRoute><Layout><Hydration /></Layout></ProtectedRoute>} />
             <Route path="/sleep" element={<ProtectedRoute><Layout><SleepPage /></Layout></ProtectedRoute>} />
