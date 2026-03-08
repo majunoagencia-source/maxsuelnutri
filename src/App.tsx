@@ -10,6 +10,9 @@ import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import Diary from "./pages/Diary";
+import Fasting from "./pages/Fasting";
+import Hydration from "./pages/Hydration";
+import SleepPage from "./pages/Sleep";
 import Evolution from "./pages/Evolution";
 import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
@@ -30,6 +33,9 @@ const App = () => (
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/" element={<ProtectedRoute><Layout><Dashboard /></Layout></ProtectedRoute>} />
             <Route path="/diary" element={<ProtectedRoute><Layout><Diary /></Layout></ProtectedRoute>} />
+            <Route path="/fasting" element={<ProtectedRoute><Layout><Fasting /></Layout></ProtectedRoute>} />
+            <Route path="/hydration" element={<ProtectedRoute><Layout><Hydration /></Layout></ProtectedRoute>} />
+            <Route path="/sleep" element={<ProtectedRoute><Layout><SleepPage /></Layout></ProtectedRoute>} />
             <Route path="/evolution" element={<ProtectedRoute><Layout><Evolution /></Layout></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><Layout><Profile /></Layout></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><Layout><Settings /></Layout></ProtectedRoute>} />
