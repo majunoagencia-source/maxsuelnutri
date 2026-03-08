@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Trash2, Apple, Beef, Wheat, Droplet, Leaf } from "lucide-react";
+import { Plus, Trash2, Apple, Beef, Wheat, Droplet, Leaf, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { foodDatabase, findFood, calculateNutrition, FoodItem } from "@/lib/foodDatabase";
 
 const mealTypeLabels: Record<string, string> = {
   breakfast: "Café da manhã",
@@ -30,20 +31,22 @@ const glycemicLabels: Record<string, { label: string; color: string }> = {
   high: { label: "Alto", color: "text-destructive" },
 };
 
+const unitOptions = [
+  { value: "g", label: "gramas (g)" },
+  { value: "unidade", label: "unidade" },
+  { value: "porção", label: "porção" },
+  { value: "colher", label: "colher de sopa" },
+  { value: "colher de chá", label: "colher de chá" },
+  { value: "xícara", label: "xícara" },
+  { value: "fatia", label: "fatia" },
+  { value: "copo", label: "copo" },
+  { value: "ml", label: "ml" },
+];
+
 interface Meal {
-  id: string;
-  meal_type: string;
-  description: string | null;
-  quantity: string;
-  meal_time: string;
-  notes: string;
-  calories: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-  fiber: number;
-  processing_level: string;
-  glycemic_impact: string;
+  id: string; meal_type: string; description: string | null; quantity: string;
+  meal_time: string; notes: string; calories: number; protein: number;
+  carbs: number; fat: number; fiber: number; processing_level: string; glycemic_impact: string;
 }
 
 export default function Nutrition() {
@@ -54,58 +57,82 @@ export default function Nutrition() {
   const [meals, setMeals] = useState<Meal[]>([]);
   const [mealType, setMealType] = useState("lunch");
   const [desc, setDesc] = useState("");
-  const [quantity, setQuantity] = useState("");
+  const [quantityValue, setQuantityValue] = useState("1");
+  const [unit, setUnit] = useState("porção");
   const [mealTime, setMealTime] = useState("12:00");
   const [notes, setNotes] = useState("");
-  const [calories, setCalories] = useState("");
-  const [protein, setProtein] = useState("");
-  const [carbs, setCarbs] = useState("");
-  const [fat, setFat] = useState("");
-  const [fiber, setFiber] = useState("");
-  const [processing, setProcessing] = useState("natural");
-  const [glycemic, setGlycemic] = useState("low");
+
+  // Auto-detected food
+  const [matchedFood, setMatchedFood] = useState<FoodItem | null>(null);
+  const [suggestions, setSuggestions] = useState<FoodItem[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+
+  // Search food on desc change
+  useEffect(() => {
+    const q = desc.toLowerCase().trim();
+    if (q.length < 2) { setSuggestions([]); setMatchedFood(null); return; }
+    const matches = foodDatabase.filter(f =>
+      f.name.toLowerCase().includes(q) || f.aliases.some(a => a.includes(q) || q.includes(a))
+    ).slice(0, 5);
+    setSuggestions(matches);
+    const exact = findFood(q);
+    setMatchedFood(exact);
+  }, [desc]);
+
+  // Computed nutrition
+  const computedNutrition = useMemo(() => {
+    if (!matchedFood) return null;
+    const qty = parseFloat(quantityValue) || 1;
+    return calculateNutrition(matchedFood, qty, unit);
+  }, [matchedFood, quantityValue, unit]);
 
   const loadMeals = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase
-      .from("meals")
-      .select("*")
-      .eq("user_id", user.id)
-      .eq("meal_date", today)
-      .order("created_at");
+      .from("meals").select("*").eq("user_id", user.id).eq("meal_date", today).order("created_at");
     if (data) setMeals(data as Meal[]);
   }, [user, today]);
 
   useEffect(() => { loadMeals(); }, [loadMeals]);
 
+  const selectSuggestion = (food: FoodItem) => {
+    setDesc(food.name);
+    setMatchedFood(food);
+    setShowSuggestions(false);
+    // Auto-set unit to portion
+    setUnit("porção");
+    setQuantityValue("1");
+  };
+
   const addMeal = async () => {
     if (!user || !desc.trim()) return;
-    const cal = parseInt(calories) || 0;
-    const p = parseFloat(protein) || 0;
-    const c = parseFloat(carbs) || 0;
-    const f = parseFloat(fat) || 0;
-    const fi = parseFloat(fiber) || 0;
+
+    const qty = parseFloat(quantityValue) || 1;
+    let cal = 0, p = 0, c = 0, f = 0, fi = 0, proc = "natural", glyc = "low";
+    let quantityStr = `${qty} ${unit}`;
+
+    if (matchedFood && computedNutrition) {
+      cal = computedNutrition.calories;
+      p = computedNutrition.protein;
+      c = computedNutrition.carbs;
+      f = computedNutrition.fat;
+      fi = computedNutrition.fiber;
+      proc = computedNutrition.processing;
+      glyc = computedNutrition.glycemic;
+      quantityStr = `${qty} ${unit} (~${computedNutrition.grams}g)`;
+    }
 
     const { error } = await supabase.from("meals").insert({
-      user_id: user.id,
-      meal_date: today,
-      meal_type: mealType,
-      description: desc.trim().substring(0, 200),
-      quantity: quantity.trim().substring(0, 100),
-      meal_time: mealTime,
-      notes: notes.trim().substring(0, 500),
-      calories: cal,
-      protein: p,
-      carbs: c,
-      fat: f,
-      fiber: fi,
-      processing_level: processing,
-      glycemic_impact: glycemic,
+      user_id: user.id, meal_date: today, meal_type: mealType,
+      description: desc.trim(), quantity: quantityStr, meal_time: mealTime,
+      notes: notes.trim(), calories: cal, protein: p, carbs: c, fat: f,
+      fiber: fi, processing_level: proc, glycemic_impact: glyc,
     });
+
     if (error) {
       toast({ title: "Erro", description: error.message, variant: "destructive" });
     } else {
-      setDesc(""); setQuantity(""); setNotes(""); setCalories(""); setProtein(""); setCarbs(""); setFat(""); setFiber("");
+      setDesc(""); setQuantityValue("1"); setNotes(""); setMatchedFood(null);
       loadMeals();
     }
   };
@@ -115,7 +142,6 @@ export default function Nutrition() {
     loadMeals();
   };
 
-  // Totals
   const totals = meals.reduce(
     (acc, m) => ({
       cal: acc.cal + (m.calories || 0),
@@ -128,21 +154,11 @@ export default function Nutrition() {
   );
 
   const estimateSatiety = (m: Meal) => {
-    const p = Number(m.protein || 0);
+    const pr = Number(m.protein || 0);
     const fi = Number(m.fiber || 0);
-    if (p >= 20 && fi >= 5) return "Alta";
-    if (p >= 10 || fi >= 3) return "Média";
+    if (pr >= 20 && fi >= 5) return "Alta";
+    if (pr >= 10 || fi >= 3) return "Média";
     return "Baixa";
-  };
-
-  const energyDensity = (m: Meal) => {
-    if (!m.calories || !m.quantity) return null;
-    const grams = parseFloat(m.quantity);
-    if (!grams || grams <= 0) return null;
-    const density = m.calories / grams;
-    if (density <= 1) return "Baixa";
-    if (density <= 2.5) return "Média";
-    return "Alta";
   };
 
   return (
@@ -185,43 +201,71 @@ export default function Nutrition() {
             </Select>
             <Input type="time" value={mealTime} onChange={(e) => setMealTime(e.target.value)} />
           </div>
-          <Input placeholder="Alimento ou prato" value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={200} />
-          <Input placeholder="Quantidade (ex: 150g, 1 porção)" value={quantity} onChange={(e) => setQuantity(e.target.value)} maxLength={100} />
 
-          <div className="grid grid-cols-3 gap-2">
-            <Input type="number" placeholder="kcal" value={calories} onChange={(e) => setCalories(e.target.value)} />
-            <Input type="number" placeholder="Proteína (g)" value={protein} onChange={(e) => setProtein(e.target.value)} />
-            <Input type="number" placeholder="Carbos (g)" value={carbs} onChange={(e) => setCarbs(e.target.value)} />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <Input type="number" placeholder="Gordura (g)" value={fat} onChange={(e) => setFat(e.target.value)} />
-            <Input type="number" placeholder="Fibras (g)" value={fiber} onChange={(e) => setFiber(e.target.value)} />
+          {/* Food search with autocomplete */}
+          <div className="relative">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input placeholder="Nome do alimento (ex: arroz, frango, banana)"
+                value={desc} onChange={(e) => { setDesc(e.target.value); setShowSuggestions(true); }}
+                onFocus={() => setShowSuggestions(true)} className="pl-10" />
+            </div>
+            {showSuggestions && suggestions.length > 0 && (
+              <div className="absolute z-10 top-full mt-1 w-full bg-card border rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                {suggestions.map(s => (
+                  <button key={s.name} onClick={() => selectSuggestion(s)}
+                    className="w-full text-left px-4 py-2 hover:bg-secondary text-sm border-b last:border-0 transition-colors">
+                    <span className="font-medium">{s.name}</span>
+                    <span className="text-xs text-muted-foreground ml-2">{s.calories}kcal/100g · {s.portionLabel}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
+          {/* Quantity + Unit */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Processamento</label>
-              <Select value={processing} onValueChange={setProcessing}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {Object.entries(processingLabels).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>{v.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Quantidade</label>
+              <Input type="number" step="0.5" min="0.5" value={quantityValue} onChange={e => setQuantityValue(e.target.value)} />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Impacto glicêmico</label>
-              <Select value={glycemic} onValueChange={setGlycemic}>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Unidade</label>
+              <Select value={unit} onValueChange={setUnit}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {Object.entries(glycemicLabels).map(([k, v]) => (
-                    <SelectItem key={k} value={k}>{v.label}</SelectItem>
+                  {unitOptions.map(u => (
+                    <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
           </div>
+
+          {/* Auto-calculated preview */}
+          {matchedFood && computedNutrition && (
+            <Card className="border-primary/30 bg-primary/5">
+              <CardContent className="p-3">
+                <p className="text-xs font-medium text-primary mb-2">✅ Valores calculados automaticamente</p>
+                <div className="grid grid-cols-5 gap-2 text-center text-[10px]">
+                  <div><span className="font-bold text-sm">{computedNutrition.calories}</span><br />kcal</div>
+                  <div><span className="font-bold text-sm">{computedNutrition.protein}</span><br />prot (g)</div>
+                  <div><span className="font-bold text-sm">{computedNutrition.carbs}</span><br />carb (g)</div>
+                  <div><span className="font-bold text-sm">{computedNutrition.fat}</span><br />gord (g)</div>
+                  <div><span className="font-bold text-sm">{computedNutrition.fiber}</span><br />fib (g)</div>
+                </div>
+                <div className="flex gap-2 mt-2 flex-wrap">
+                  <Badge variant="secondary" className="text-[10px]">{processingLabels[computedNutrition.processing]?.label}</Badge>
+                  <Badge variant="secondary" className="text-[10px]">IG: {glycemicLabels[computedNutrition.glycemic]?.label}</Badge>
+                  <Badge variant="secondary" className="text-[10px]">~{computedNutrition.grams}g</Badge>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {!matchedFood && desc.length >= 2 && (
+            <p className="text-xs text-muted-foreground">⚠️ Alimento não encontrado na base. Os valores serão estimados como 0. Use a página de Alimentação detalhada para cadastrar manualmente.</p>
+          )}
 
           <Textarea placeholder="Observações (opcional)" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={500} />
 
@@ -231,10 +275,9 @@ export default function Nutrition() {
         </CardContent>
       </Card>
 
-      {/* Meals list with analysis */}
+      {/* Meals list */}
       {meals.map((m) => {
         const satiety = estimateSatiety(m);
-        const density = energyDensity(m);
         const proc = processingLabels[m.processing_level] || processingLabels.natural;
         const glyc = glycemicLabels[m.glycemic_impact] || glycemicLabels.low;
 
@@ -256,7 +299,6 @@ export default function Nutrition() {
                 </Button>
               </div>
 
-              {/* Macros bar */}
               <div className="grid grid-cols-5 gap-1 text-center text-[10px]">
                 <div><span className="font-bold">{m.calories}</span> kcal</div>
                 <div><span className="font-bold">{Number(m.protein || 0).toFixed(0)}</span>g prot</div>
@@ -265,11 +307,9 @@ export default function Nutrition() {
                 <div><span className="font-bold">{Number(m.fiber || 0).toFixed(0)}</span>g fib</div>
               </div>
 
-              {/* Analysis badges */}
               <div className="flex gap-2 flex-wrap">
                 <Badge variant="secondary" className="text-[10px]">Saciedade: {satiety}</Badge>
                 <Badge variant="secondary" className={`text-[10px] ${glyc.color}`}>IG: {glyc.label}</Badge>
-                {density && <Badge variant="secondary" className="text-[10px]">Densidade: {density}</Badge>}
               </div>
 
               {m.notes && <p className="text-xs text-muted-foreground italic">{m.notes}</p>}
