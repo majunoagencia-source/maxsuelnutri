@@ -17,10 +17,10 @@ const COLORS: Record<string, string> = {
 
 export function MacroBarChart({ protein, carbs, fat, fiber }: MacroBarChartProps) {
   const data = [
-    { name: "Prot", value: protein },
-    { name: "Carb", value: carbs },
-    { name: "Gord", value: fat },
-    { name: "Fib", value: fiber },
+    { name: "Prot", value: Math.round(protein * 10) / 10 },
+    { name: "Carb", value: Math.round(carbs * 10) / 10 },
+    { name: "Gord", value: Math.round(fat * 10) / 10 },
+    { name: "Fib", value: Math.round(fiber * 10) / 10 },
   ];
 
   if (data.every(d => d.value === 0)) return null;
@@ -31,7 +31,7 @@ export function MacroBarChart({ protein, carbs, fat, fiber }: MacroBarChartProps
         <BarChart data={data} barSize={28}>
           <XAxis dataKey="name" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
           <YAxis hide />
-          <Bar dataKey="value" radius={[6, 6, 0, 0]} label={{ position: "top", fontSize: 10, fontWeight: 600 }}>
+          <Bar dataKey="value" radius={[6, 6, 0, 0]} label={{ position: "top", fontSize: 10, fontWeight: 600, formatter: (v: number) => v % 1 === 0 ? v : v.toFixed(1) }}>
             {data.map((d) => (
               <Cell key={d.name} fill={COLORS[d.name]} />
             ))}
