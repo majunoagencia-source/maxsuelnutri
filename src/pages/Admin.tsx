@@ -3,7 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Activity } from "lucide-react";
+import { Users, Activity, UtensilsCrossed } from "lucide-react";
+import { Link } from "react-router-dom";
 
 interface UserProfile {
   id: string;
@@ -83,6 +84,17 @@ export default function Admin() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Quick admin links */}
+      <Card>
+        <CardContent className="p-4">
+          <Button asChild variant="outline" className="w-full">
+            <Link to="/admin/recipes" className="flex items-center gap-2">
+              <UtensilsCrossed className="h-4 w-4" /> Gerenciar Receitas
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
 
       {/* Users list */}
       <Card>

@@ -188,6 +188,9 @@ export default function Dashboard() {
           <Link to="/sleep">🌙 Sono</Link>
         </Button>
         <Button asChild variant="outline" className="h-auto py-3 flex-col">
+          <Link to="/recipes">🍽️ Receitas</Link>
+        </Button>
+        <Button asChild variant="outline" className="h-auto py-3 flex-col">
           <Link to="/diary">📝 Diário</Link>
         </Button>
       </div>

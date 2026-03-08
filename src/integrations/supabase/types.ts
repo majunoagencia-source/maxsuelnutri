@@ -539,6 +539,118 @@ export type Database = {
         }
         Relationships: []
       }
+      recipe_ingredients: {
+        Row: {
+          id: string
+          name: string
+          position: number
+          quantity: number
+          recipe_id: string
+          unit: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          position?: number
+          quantity?: number
+          recipe_id: string
+          unit?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          position?: number
+          quantity?: number
+          recipe_id?: string
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_ingredients_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recipe_steps: {
+        Row: {
+          id: string
+          instruction: string
+          recipe_id: string
+          step_number: number
+        }
+        Insert: {
+          id?: string
+          instruction: string
+          recipe_id: string
+          step_number?: number
+        }
+        Update: {
+          id?: string
+          instruction?: string
+          recipe_id?: string
+          step_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_steps_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recipes: {
+        Row: {
+          calories_per_serving: number | null
+          carbs_per_serving: number | null
+          created_at: string
+          description: string | null
+          fat_per_serving: number | null
+          id: string
+          image_url: string | null
+          prep_time_minutes: number
+          protein_per_serving: number | null
+          published: boolean
+          servings: number
+          title: string
+          video_url: string | null
+        }
+        Insert: {
+          calories_per_serving?: number | null
+          carbs_per_serving?: number | null
+          created_at?: string
+          description?: string | null
+          fat_per_serving?: number | null
+          id?: string
+          image_url?: string | null
+          prep_time_minutes?: number
+          protein_per_serving?: number | null
+          published?: boolean
+          servings?: number
+          title: string
+          video_url?: string | null
+        }
+        Update: {
+          calories_per_serving?: number | null
+          carbs_per_serving?: number | null
+          created_at?: string
+          description?: string | null
+          fat_per_serving?: number | null
+          id?: string
+          image_url?: string | null
+          prep_time_minutes?: number
+          protein_per_serving?: number | null
+          published?: boolean
+          servings?: number
+          title?: string
+          video_url?: string | null
+        }
+        Relationships: []
+      }
       sleep_logs: {
         Row: {
           created_at: string
