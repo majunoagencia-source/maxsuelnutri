@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Users, MessageSquare, UtensilsCrossed, Video, Trophy,
   Apple, Bot, BarChart3, Megaphone, FileText, ChevronLeft, ChevronRight,
-  Shield, ArrowLeft
+  Shield, ArrowLeft, Settings
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ const adminNav = [
   { to: "/admin/reports", icon: BarChart3, label: "Relatórios" },
   { to: "/admin/announcements", icon: Megaphone, label: "Comunicados" },
   { to: "/admin/logs", icon: FileText, label: "Logs" },
+  { to: "/admin/settings", icon: Settings, label: "Configurações" },
 ];
 
 export function AdminLayout({ children }: { children: ReactNode }) {

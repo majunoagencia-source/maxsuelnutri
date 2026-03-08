@@ -33,6 +33,7 @@ import AdminAI from "./pages/admin/AdminAI";
 import AdminReports from "./pages/admin/AdminReports";
 import AdminAnnouncements from "./pages/admin/AdminAnnouncements";
 import AdminLogs from "./pages/admin/AdminLogs";
+import AdminSettings from "./pages/admin/AdminSettings";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -75,6 +76,7 @@ const App = () => (
             <Route path="/admin/reports" element={<ProtectedRoute adminOnly><AdminLayout><AdminReports /></AdminLayout></ProtectedRoute>} />
             <Route path="/admin/announcements" element={<ProtectedRoute adminOnly><AdminLayout><AdminAnnouncements /></AdminLayout></ProtectedRoute>} />
             <Route path="/admin/logs" element={<ProtectedRoute adminOnly><AdminLayout><AdminLogs /></AdminLayout></ProtectedRoute>} />
+            <Route path="/admin/settings" element={<ProtectedRoute adminOnly><AdminLayout><AdminSettings /></AdminLayout></ProtectedRoute>} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>
