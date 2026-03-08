@@ -83,11 +83,21 @@ export default function AdminAI() {
     if (!e.target.files?.[0]) return;
     setUploading(true);
     const file = e.target.files[0];
-    const path = `${Date.now()}-${file.name}`;
-    const { error } = await supabase.storage.from("recipe-images").upload(path, file);
-    if (error) { toast({ title: "Erro no upload", variant: "destructive" }); setUploading(false); return; }
+    const ext = file.name.split(".").pop() || "jpg";
+    const path = `${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from("recipe-images").upload(path, file, {
+      cacheControl: "3600",
+      upsert: false,
+    });
+    if (error) {
+      console.error("Upload error:", error);
+      toast({ title: "Erro no upload", description: error.message, variant: "destructive" });
+      setUploading(false);
+      return;
+    }
     const { data } = supabase.storage.from("recipe-images").getPublicUrl(path);
     setRecipeImageUrl(data.publicUrl);
+    toast({ title: "📷 Foto enviada!" });
     setUploading(false);
   };
 
