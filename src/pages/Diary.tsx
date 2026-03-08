@@ -338,9 +338,10 @@ export default function Diary() {
                       <p className="text-[10px] text-muted-foreground">{m.quantity} · {m.calories}kcal</p>
                     </div>
                     <div className="flex items-center gap-1">
-                      <ShareToFeedButton activityType="recipe_cooked"
+                      <ShareToFeedButton activityType="meal"
                         defaultContent={`${mealLabels[m.meal_type]}: ${m.description} — ${m.calories} kcal`}
-                        metadata={{ calories: m.calories }} size="icon" variant="ghost" />
+                        photoUrl={m.photo_url}
+                        metadata={{ calories: m.calories, protein: m.protein, carbs: m.carbs, fat: m.fat }} size="icon" variant="ghost" />
                       <Button size="icon" variant="ghost" onClick={() => deleteMeal(m.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                     </div>
                   </div>

@@ -479,9 +479,10 @@ export default function Nutrition() {
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary" className="text-xs">{typeTotal.cal} kcal</Badge>
                   <ShareToFeedButton
-                    activityType="recipe_cooked"
+                    activityType="meal"
                     defaultContent={`${mealTypeIcons[type] || "🍽️"} Meu ${(mealTypeLabels[type] || type).replace(/^[^\s]+\s/, "")}: ${typeMeals.map(m => m.description).join(", ")} — ${typeTotal.cal} kcal`}
                     metadata={{ calories: typeTotal.cal, protein: typeTotal.protein, carbs: typeTotal.carbs, fat: typeTotal.fat }}
+                    photoUrl={typeMeals.find(m => m.photo_url)?.photo_url}
                   />
                 </div>
               </div>
