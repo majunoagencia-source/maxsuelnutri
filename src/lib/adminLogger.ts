@@ -9,11 +9,11 @@ export async function logAdminAction(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
 
-  await supabase.from("admin_logs").insert({
+  await supabase.from("admin_logs").insert([{
     admin_id: user.id,
     action,
     entity_type: entityType,
     entity_id: entityId || null,
-    details: details || {},
-  });
+    details: (details || {}) as any,
+  }]);
 }

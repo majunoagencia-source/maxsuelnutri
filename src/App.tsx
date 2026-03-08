@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Layout } from "@/components/Layout";
+import { AdminLayout } from "@/components/AdminLayout";
 import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
@@ -23,6 +24,15 @@ import Recipes from "./pages/Recipes";
 import RecipeDetail from "./pages/RecipeDetail";
 import AdminRecipes from "./pages/AdminRecipes";
 import Community from "./pages/Community";
+import AdminUsers from "./pages/admin/AdminUsers";
+import AdminModeration from "./pages/admin/AdminModeration";
+import AdminCourses from "./pages/admin/AdminCourses";
+import AdminChallenges from "./pages/admin/AdminChallenges";
+import AdminFoods from "./pages/admin/AdminFoods";
+import AdminAI from "./pages/admin/AdminAI";
+import AdminReports from "./pages/admin/AdminReports";
+import AdminAnnouncements from "./pages/admin/AdminAnnouncements";
+import AdminLogs from "./pages/admin/AdminLogs";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -37,6 +47,8 @@ const App = () => (
           <Routes>
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+
+            {/* User routes */}
             <Route path="/" element={<ProtectedRoute><Layout><Dashboard /></Layout></ProtectedRoute>} />
             <Route path="/diary" element={<ProtectedRoute><Layout><Diary /></Layout></ProtectedRoute>} />
             <Route path="/nutrition" element={<ProtectedRoute><Layout><Nutrition /></Layout></ProtectedRoute>} />
@@ -50,8 +62,20 @@ const App = () => (
             <Route path="/community" element={<ProtectedRoute><Layout><Community /></Layout></ProtectedRoute>} />
             <Route path="/recipes" element={<ProtectedRoute><Layout><Recipes /></Layout></ProtectedRoute>} />
             <Route path="/recipes/:id" element={<ProtectedRoute><Layout><RecipeDetail /></Layout></ProtectedRoute>} />
-            <Route path="/admin" element={<ProtectedRoute adminOnly><Layout><Admin /></Layout></ProtectedRoute>} />
-            <Route path="/admin/recipes" element={<ProtectedRoute adminOnly><Layout><AdminRecipes /></Layout></ProtectedRoute>} />
+
+            {/* Admin routes - separate layout */}
+            <Route path="/admin" element={<ProtectedRoute adminOnly><AdminLayout><Admin /></AdminLayout></ProtectedRoute>} />
+            <Route path="/admin/users" element={<ProtectedRoute adminOnly><AdminLayout><AdminUsers /></AdminLayout></ProtectedRoute>} />
+            <Route path="/admin/moderation" element={<ProtectedRoute adminOnly><AdminLayout><AdminModeration /></AdminLayout></ProtectedRoute>} />
+            <Route path="/admin/recipes" element={<ProtectedRoute adminOnly><AdminLayout><AdminRecipes /></AdminLayout></ProtectedRoute>} />
+            <Route path="/admin/courses" element={<ProtectedRoute adminOnly><AdminLayout><AdminCourses /></AdminLayout></ProtectedRoute>} />
+            <Route path="/admin/challenges" element={<ProtectedRoute adminOnly><AdminLayout><AdminChallenges /></AdminLayout></ProtectedRoute>} />
+            <Route path="/admin/foods" element={<ProtectedRoute adminOnly><AdminLayout><AdminFoods /></AdminLayout></ProtectedRoute>} />
+            <Route path="/admin/ai-assistant" element={<ProtectedRoute adminOnly><AdminLayout><AdminAI /></AdminLayout></ProtectedRoute>} />
+            <Route path="/admin/reports" element={<ProtectedRoute adminOnly><AdminLayout><AdminReports /></AdminLayout></ProtectedRoute>} />
+            <Route path="/admin/announcements" element={<ProtectedRoute adminOnly><AdminLayout><AdminAnnouncements /></AdminLayout></ProtectedRoute>} />
+            <Route path="/admin/logs" element={<ProtectedRoute adminOnly><AdminLayout><AdminLogs /></AdminLayout></ProtectedRoute>} />
+
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
