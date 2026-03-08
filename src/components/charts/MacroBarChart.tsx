@@ -17,10 +17,10 @@ const COLORS: Record<string, string> = {
 
 export function MacroBarChart({ protein, carbs, fat, fiber }: MacroBarChartProps) {
   const data = [
-    { name: "Prot", value: protein },
-    { name: "Carb", value: carbs },
-    { name: "Gord", value: fat },
-    { name: "Fib", value: fiber },
+    { name: "Prot", value: Math.round(protein * 10) / 10 },
+    { name: "Carb", value: Math.round(carbs * 10) / 10 },
+    { name: "Gord", value: Math.round(fat * 10) / 10 },
+    { name: "Fib", value: Math.round(fiber * 10) / 10 },
   ];
 
   if (data.every(d => d.value === 0)) return null;
