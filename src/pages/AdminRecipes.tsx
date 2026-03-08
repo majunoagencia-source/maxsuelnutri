@@ -65,6 +65,7 @@ export default function AdminRecipes() {
       video_url: r.video_url || "", servings: r.servings, prep_time_minutes: r.prep_time_minutes,
       calories_per_serving: r.calories_per_serving || 0, protein_per_serving: r.protein_per_serving || 0,
       carbs_per_serving: r.carbs_per_serving || 0, fat_per_serving: r.fat_per_serving || 0, published: r.published,
+      category: (r as any).category || "geral",
     });
     const [iRes, sRes] = await Promise.all([
       supabase.from("recipe_ingredients").select("*").eq("recipe_id", r.id).order("position"),
