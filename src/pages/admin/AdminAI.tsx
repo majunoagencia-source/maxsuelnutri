@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { logAdminAction } from "@/lib/adminLogger";
+import { Switch } from "@/components/ui/switch";
 import { Bot, Send, Loader2, CheckCircle, Copy, ImagePlus, X, Pencil, Save } from "lucide-react";
 
 interface ParsedFood {
@@ -35,6 +36,7 @@ interface ParsedRecipe {
     fat_per_serving: number;
     category: string;
     goal: string;
+    published?: boolean;
   };
   ingredients: { name: string; quantity: number; unit: string }[];
   steps: { instruction: string }[];
@@ -107,7 +109,7 @@ export default function AdminAI() {
         category: r.category || "geral",
         goal: r.goal || "geral",
         image_url: recipeImageUrl || null,
-        published: false,
+        published: r.published || false,
       }).select("id").single();
 
       if (recipeError) throw recipeError;
@@ -305,8 +307,13 @@ export default function AdminAI() {
               </div>
             )}
 
+            <div className="flex items-center gap-2">
+              <Switch checked={parsedRecipe.recipe.published || false} onCheckedChange={v => updateRecipeField("published", v)} />
+              <Label className="text-xs">Publicar receita agora</Label>
+            </div>
+
             <p className="text-xs text-muted-foreground">
-              A receita será salva como <strong>rascunho</strong>. Você pode editar detalhes em <strong>Gerenciar Receitas</strong>.
+              {parsedRecipe.recipe.published ? "A receita ficará visível para os usuários." : "A receita será salva como rascunho. Publique em Gerenciar Receitas."}
             </p>
 
             <Button onClick={saveRecipe} disabled={saving} className="w-full">

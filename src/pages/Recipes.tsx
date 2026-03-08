@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { Clock, Flame, Search, UtensilsCrossed } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -14,25 +15,39 @@ interface Recipe {
   prep_time_minutes: number;
   calories_per_serving: number | null;
   protein_per_serving: number | null;
+  category: string;
 }
+
+const categories = [
+  { value: "all", label: "Todas" },
+  { value: "cafe", label: "☕ Café da Manhã" },
+  { value: "almoco", label: "🍛 Almoço" },
+  { value: "jantar", label: "🌙 Jantar" },
+  { value: "lanche", label: "🥪 Lanche" },
+  { value: "sobremesa", label: "🍰 Sobremesa" },
+  { value: "geral", label: "🍽️ Geral" },
+];
 
 export default function Recipes() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
 
   useEffect(() => {
     supabase
       .from("recipes")
-      .select("id, title, description, image_url, servings, prep_time_minutes, calories_per_serving, protein_per_serving")
+      .select("id, title, description, image_url, servings, prep_time_minutes, calories_per_serving, protein_per_serving, category")
       .eq("published", true)
       .order("created_at", { ascending: false })
       .then(({ data }) => { if (data) setRecipes(data as Recipe[]); });
   }, []);
 
-  const filtered = recipes.filter(r =>
-    r.title.toLowerCase().includes(search.toLowerCase()) ||
-    r.description?.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = recipes.filter(r => {
+    const matchSearch = r.title.toLowerCase().includes(search.toLowerCase()) ||
+      r.description?.toLowerCase().includes(search.toLowerCase());
+    const matchCategory = category === "all" || r.category === category;
+    return matchSearch && matchCategory;
+  });
 
   return (
     <div className="space-y-6">
@@ -41,6 +56,21 @@ export default function Recipes() {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input placeholder="Buscar receita..." value={search} onChange={e => setSearch(e.target.value)} className="pl-10" />
+      </div>
+
+      {/* Category filter */}
+      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+        {categories.map(c => (
+          <Button
+            key={c.value}
+            size="sm"
+            variant={category === c.value ? "default" : "outline"}
+            className="flex-shrink-0 text-xs"
+            onClick={() => setCategory(c.value)}
+          >
+            {c.label}
+          </Button>
+        ))}
       </div>
 
       {filtered.length === 0 ? (

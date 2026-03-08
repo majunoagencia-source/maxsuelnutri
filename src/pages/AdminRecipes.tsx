@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Pencil, Trash2, ImagePlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
@@ -24,8 +25,17 @@ interface Step { id?: string; step_number: number; instruction: string }
 const emptyRecipe = {
   title: "", description: "", image_url: "", video_url: "", servings: 1,
   prep_time_minutes: 30, calories_per_serving: 0, protein_per_serving: 0,
-  carbs_per_serving: 0, fat_per_serving: 0, published: false,
+  carbs_per_serving: 0, fat_per_serving: 0, published: false, category: "geral",
 };
+
+const categoryOptions = [
+  { value: "cafe", label: "☕ Café da Manhã" },
+  { value: "almoco", label: "🍛 Almoço" },
+  { value: "jantar", label: "🌙 Jantar" },
+  { value: "lanche", label: "🥪 Lanche" },
+  { value: "sobremesa", label: "🍰 Sobremesa" },
+  { value: "geral", label: "🍽️ Geral" },
+];
 
 export default function AdminRecipes() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
@@ -55,6 +65,7 @@ export default function AdminRecipes() {
       video_url: r.video_url || "", servings: r.servings, prep_time_minutes: r.prep_time_minutes,
       calories_per_serving: r.calories_per_serving || 0, protein_per_serving: r.protein_per_serving || 0,
       carbs_per_serving: r.carbs_per_serving || 0, fat_per_serving: r.fat_per_serving || 0, published: r.published,
+      category: (r as any).category || "geral",
     });
     const [iRes, sRes] = await Promise.all([
       supabase.from("recipe_ingredients").select("*").eq("recipe_id", r.id).order("position"),
@@ -187,6 +198,16 @@ export default function AdminRecipes() {
                   <ImagePlus className="h-4 w-4 mr-2" /> {uploading ? "Enviando..." : "Upload Imagem"}
                 </Button>
               )}
+            </div>
+
+            <div>
+              <Label>Categoria</Label>
+              <Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {categoryOptions.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
 
             <div>
