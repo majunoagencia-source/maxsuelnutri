@@ -1,14 +1,14 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, BookOpen, TrendingUp, User, Settings, Shield } from "lucide-react";
+import { LayoutDashboard, BookOpen, TrendingUp, User, Settings, Shield, Users } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
 const navItems = [
   { to: "/", icon: LayoutDashboard, label: "Dashboard" },
   { to: "/diary", icon: BookOpen, label: "Diário" },
+  { to: "/community", icon: Users, label: "Comunidade" },
   { to: "/evolution", icon: TrendingUp, label: "Evolução" },
   { to: "/profile", icon: User, label: "Perfil" },
-  { to: "/settings", icon: Settings, label: "Config" },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
