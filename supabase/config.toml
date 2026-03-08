@@ -1,1 +1,4 @@
 project_id = "nngqerdtzkzqmqsvrntt"
+
+[functions.admin-ai-assistant]
+verify_jwt = false

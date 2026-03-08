@@ -44,6 +44,69 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_logs: {
+        Row: {
+          action: string
+          admin_id: string
+          created_at: string
+          details: Json | null
+          entity_id: string | null
+          entity_type: string
+          id: string
+        }
+        Insert: {
+          action: string
+          admin_id: string
+          created_at?: string
+          details?: Json | null
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+        }
+        Update: {
+          action?: string
+          admin_id?: string
+          created_at?: string
+          details?: Json | null
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      announcements: {
+        Row: {
+          active: boolean
+          announcement_type: string
+          content: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          priority: number
+          title: string
+        }
+        Insert: {
+          active?: boolean
+          announcement_type?: string
+          content?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          priority?: number
+          title: string
+        }
+        Update: {
+          active?: boolean
+          announcement_type?: string
+          content?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          priority?: number
+          title?: string
+        }
+        Relationships: []
+      }
       body_measurements: {
         Row: {
           arm_cm: number | null
@@ -156,9 +219,13 @@ export type Database = {
           activity_type: string
           content: string
           created_at: string
+          featured: boolean
           id: string
           metadata: Json | null
+          pinned: boolean
           post_type: string
+          report_count: number
+          status: string
           user_id: string
           visibility: string
         }
@@ -166,9 +233,13 @@ export type Database = {
           activity_type: string
           content: string
           created_at?: string
+          featured?: boolean
           id?: string
           metadata?: Json | null
+          pinned?: boolean
           post_type?: string
+          report_count?: number
+          status?: string
           user_id: string
           visibility?: string
         }
@@ -176,9 +247,13 @@ export type Database = {
           activity_type?: string
           content?: string
           created_at?: string
+          featured?: boolean
           id?: string
           metadata?: Json | null
+          pinned?: boolean
           post_type?: string
+          report_count?: number
+          status?: string
           user_id?: string
           visibility?: string
         }
@@ -348,6 +423,57 @@ export type Database = {
           follower_id?: string
           following_id?: string
           id?: string
+        }
+        Relationships: []
+      }
+      foods: {
+        Row: {
+          base_portion_g: number
+          calories_per_100g: number
+          carbs_per_100g: number
+          category: string
+          created_at: string
+          fat_per_100g: number
+          fiber_per_100g: number
+          glycemic_impact: string
+          id: string
+          name: string
+          processing_level: string
+          protein_per_100g: number
+          tags: string[] | null
+          updated_at: string
+        }
+        Insert: {
+          base_portion_g?: number
+          calories_per_100g?: number
+          carbs_per_100g?: number
+          category?: string
+          created_at?: string
+          fat_per_100g?: number
+          fiber_per_100g?: number
+          glycemic_impact?: string
+          id?: string
+          name: string
+          processing_level?: string
+          protein_per_100g?: number
+          tags?: string[] | null
+          updated_at?: string
+        }
+        Update: {
+          base_portion_g?: number
+          calories_per_100g?: number
+          carbs_per_100g?: number
+          category?: string
+          created_at?: string
+          fat_per_100g?: number
+          fiber_per_100g?: number
+          glycemic_impact?: string
+          id?: string
+          name?: string
+          processing_level?: string
+          protein_per_100g?: number
+          tags?: string[] | null
+          updated_at?: string
         }
         Relationships: []
       }
@@ -661,6 +787,7 @@ export type Database = {
           id: string
           main_goal: string | null
           name: string
+          plan_type: string
           sex: string | null
         }
         Insert: {
@@ -676,6 +803,7 @@ export type Database = {
           id: string
           main_goal?: string | null
           name?: string
+          plan_type?: string
           sex?: string | null
         }
         Update: {
@@ -691,6 +819,7 @@ export type Database = {
           id?: string
           main_goal?: string | null
           name?: string
+          plan_type?: string
           sex?: string | null
         }
         Relationships: []
@@ -796,11 +925,14 @@ export type Database = {
         Row: {
           calories_per_serving: number | null
           carbs_per_serving: number | null
+          category: string
           created_at: string
           description: string | null
           fat_per_serving: number | null
+          goal: string
           id: string
           image_url: string | null
+          is_premium: boolean
           prep_time_minutes: number
           protein_per_serving: number | null
           published: boolean
@@ -811,11 +943,14 @@ export type Database = {
         Insert: {
           calories_per_serving?: number | null
           carbs_per_serving?: number | null
+          category?: string
           created_at?: string
           description?: string | null
           fat_per_serving?: number | null
+          goal?: string
           id?: string
           image_url?: string | null
+          is_premium?: boolean
           prep_time_minutes?: number
           protein_per_serving?: number | null
           published?: boolean
@@ -826,11 +961,14 @@ export type Database = {
         Update: {
           calories_per_serving?: number | null
           carbs_per_serving?: number | null
+          category?: string
           created_at?: string
           description?: string | null
           fat_per_serving?: number | null
+          goal?: string
           id?: string
           image_url?: string | null
+          is_premium?: boolean
           prep_time_minutes?: number
           protein_per_serving?: number | null
           published?: boolean
