@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,23 +7,27 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Droplets, Moon, Timer, Scale, Plus, Trash2, Search } from "lucide-react";
+import { Droplets, Moon, Timer, Scale, Plus, Trash2, Search, Camera } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { findFood, calculateNutrition, calculateActivityCalories, activityLabels, intensityLabels, foodDatabase, FoodItem } from "@/lib/foodDatabase";
+import { MacroPieChart } from "@/components/charts/MacroPieChart";
+import { MacroBarChart } from "@/components/charts/MacroBarChart";
+import { ShareToFeedButton } from "@/components/ShareToFeedButton";
+import { ProgressRing } from "@/components/charts/ProgressRing";
+import { BarChart, Bar, XAxis, ResponsiveContainer, Cell, YAxis } from "recharts";
 
 export default function Diary() {
   const { user } = useAuth();
   const { toast } = useToast();
   const today = new Date().toISOString().split("T")[0];
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Daily log
   const [waterMl, setWaterMl] = useState(0);
   const [sleepHours, setSleepHours] = useState(0);
   const [fastingHours, setFastingHours] = useState(0);
   const [weight, setWeight] = useState("");
   const [notes, setNotes] = useState("");
 
-  // Meals
   const [meals, setMeals] = useState<any[]>([]);
   const [mealType, setMealType] = useState("breakfast");
   const [mealDesc, setMealDesc] = useState("");
@@ -32,8 +36,9 @@ export default function Diary() {
   const [matchedFood, setMatchedFood] = useState<FoodItem | null>(null);
   const [suggestions, setSuggestions] = useState<FoodItem[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
-  // Activities
   const [activities, setActivities] = useState<any[]>([]);
   const [actType, setActType] = useState("walk");
   const [actMin, setActMin] = useState("");
@@ -42,7 +47,6 @@ export default function Diary() {
 
   const [saving, setSaving] = useState(false);
 
-  // Search food
   useEffect(() => {
     const q = mealDesc.toLowerCase().trim();
     if (q.length < 2) { setSuggestions([]); setMatchedFood(null); return; }
@@ -56,7 +60,6 @@ export default function Diary() {
   useEffect(() => {
     if (!user) return;
     loadData();
-    // Get user weight for calorie calc
     supabase.from("profiles").select("current_weight").eq("id", user.id).single()
       .then(({ data }) => { if (data?.current_weight) setUserWeight(Number(data.current_weight)); });
   }, [user]);
@@ -68,7 +71,6 @@ export default function Diary() {
       supabase.from("meals").select("*").eq("user_id", user.id).eq("meal_date", today).order("created_at"),
       supabase.from("activities").select("*").eq("user_id", user.id).eq("activity_date", today).order("created_at"),
     ]);
-
     if (logRes.data) {
       setWaterMl(logRes.data.water_ml || 0);
       setSleepHours(logRes.data.sleep_hours || 0);
@@ -88,18 +90,21 @@ export default function Diary() {
       sleep_hours: sleepHours, fasting_hours: fastingHours,
       weight: weight ? parseFloat(weight) : null, notes,
     }, { onConflict: "user_id,log_date" });
-
     if (error) toast({ title: "Erro", description: error.message, variant: "destructive" });
     else toast({ title: "Diário salvo! ✅" });
     setSaving(false);
   };
 
   const selectSuggestion = (food: FoodItem) => {
-    setMealDesc(food.name);
-    setMatchedFood(food);
-    setShowSuggestions(false);
-    setMealUnit("porção");
-    setMealQty("1");
+    setMealDesc(food.name); setMatchedFood(food); setShowSuggestions(false);
+    setMealUnit("porção"); setMealQty("1");
+  };
+
+  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
   };
 
   const addMeal = async () => {
@@ -107,7 +112,6 @@ export default function Diary() {
     const qty = parseFloat(mealQty) || 1;
     let cal = 0, p = 0, c = 0, f = 0, fi = 0, proc = "natural", glyc = "low";
     let quantityStr = `${qty} ${mealUnit}`;
-
     if (matchedFood) {
       const n = calculateNutrition(matchedFood, qty, mealUnit);
       cal = n.calories; p = n.protein; c = n.carbs; f = n.fat; fi = n.fiber;
@@ -115,14 +119,25 @@ export default function Diary() {
       quantityStr = `${qty} ${mealUnit} (~${n.grams}g)`;
     }
 
+    let photoUrl: string | null = null;
+    if (photoFile) {
+      const ext = photoFile.name.split(".").pop();
+      const path = `${user.id}/${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("meal-photos").upload(path, photoFile);
+      if (!upErr) {
+        const { data } = supabase.storage.from("meal-photos").getPublicUrl(path);
+        photoUrl = data.publicUrl;
+      }
+    }
+
     const { error } = await supabase.from("meals").insert({
       user_id: user.id, meal_date: today, meal_type: mealType,
       description: mealDesc.trim(), quantity: quantityStr,
       calories: cal, protein: p, carbs: c, fat: f, fiber: fi,
-      processing_level: proc, glycemic_impact: glyc,
+      processing_level: proc, glycemic_impact: glyc, photo_url: photoUrl,
     });
     if (error) toast({ title: "Erro", description: error.message, variant: "destructive" });
-    else { setMealDesc(""); setMealQty("1"); setMatchedFood(null); loadData(); }
+    else { setMealDesc(""); setMealQty("1"); setMatchedFood(null); setPhotoFile(null); setPhotoPreview(null); loadData(); }
   };
 
   const deleteMeal = async (id: string) => { await supabase.from("meals").delete().eq("id", id); loadData(); };
@@ -131,7 +146,6 @@ export default function Diary() {
     if (!user || !actMin) return;
     const duration = parseInt(actMin);
     const caloriesBurned = calculateActivityCalories(actType, duration, actIntensity, userWeight);
-
     const { error } = await supabase.from("activities").insert({
       user_id: user.id, activity_date: today, activity_type: actType,
       duration_minutes: duration, calories_burned: caloriesBurned,
@@ -143,16 +157,38 @@ export default function Diary() {
   const deleteActivity = async (id: string) => { await supabase.from("activities").delete().eq("id", id); loadData(); };
 
   const mealLabels: Record<string, string> = { breakfast: "Café da manhã", lunch: "Almoço", dinner: "Jantar", snack: "Lanche" };
-
-  // Computed preview for current meal
   const mealPreview = matchedFood ? calculateNutrition(matchedFood, parseFloat(mealQty) || 1, mealUnit) : null;
-
-  // Activity calorie preview
   const actCalPreview = actMin ? calculateActivityCalories(actType, parseInt(actMin) || 0, actIntensity, userWeight) : 0;
+
+  const mealTotals = meals.reduce((acc, m) => ({
+    cal: acc.cal + (m.calories || 0), protein: acc.protein + Number(m.protein || 0),
+    carbs: acc.carbs + Number(m.carbs || 0), fat: acc.fat + Number(m.fat || 0), fiber: acc.fiber + Number(m.fiber || 0),
+  }), { cal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 });
+
+  const actTotals = activities.reduce((acc, a) => ({ min: acc.min + (a.duration_minutes || 0), cal: acc.cal + (a.calories_burned || 0) }), { min: 0, cal: 0 });
+
+  // Activity chart data
+  const actChartData = activities.map(a => ({
+    name: activityLabels[a.activity_type] || a.activity_type,
+    min: a.duration_minutes || 0,
+    cal: a.calories_burned || 0,
+  }));
 
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">📝 Diário de Hoje</h1>
+
+      {/* Visual progress rings */}
+      <Card>
+        <CardContent className="p-4">
+          <div className="grid grid-cols-4 gap-2">
+            <ProgressRing value={waterMl} max={2500} label="Água" unit="ml" color="hsl(var(--wellness-blue))" icon="💧" />
+            <ProgressRing value={sleepHours} max={8} label="Sono" unit="h" color="hsl(var(--wellness-purple))" icon="🌙" />
+            <ProgressRing value={fastingHours} max={16} label="Jejum" unit="h" color="hsl(var(--wellness-orange))" icon="⏱️" />
+            <ProgressRing value={actTotals.min} max={30} label="Atividade" unit="min" color="hsl(var(--wellness-green))" icon="🏃" />
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Quick metrics */}
       <Card>
@@ -187,20 +223,29 @@ export default function Diary() {
               <Input type="number" step="0.1" value={weight} onChange={e => setWeight(e.target.value)} placeholder="0.0" />
             </div>
           </div>
-          <div>
-            <label className="text-sm font-medium mb-1 block">Observações do dia</label>
-            <Textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Como foi seu dia?" rows={2} />
-          </div>
+          <Textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Como foi seu dia?" rows={2} />
           <Button onClick={saveDailyLog} disabled={saving} className="w-full">
             {saving ? "Salvando..." : "💾 Salvar registros"}
           </Button>
         </CardContent>
       </Card>
 
-      {/* Meals - simplified */}
+      {/* Meals with charts */}
       <Card>
-        <CardHeader><CardTitle className="text-base">🍽️ Refeições</CardTitle></CardHeader>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base">🍽️ Refeições</CardTitle>
+            {mealTotals.cal > 0 && <Badge variant="secondary">{mealTotals.cal} kcal</Badge>}
+          </div>
+        </CardHeader>
         <CardContent className="space-y-3">
+          {/* Meal macro summary */}
+          {mealTotals.cal > 0 && (
+            <div className="bg-secondary/50 rounded-lg p-3">
+              <MacroPieChart protein={mealTotals.protein} carbs={mealTotals.carbs} fat={mealTotals.fat} size={80} />
+            </div>
+          )}
+
           <Select value={mealType} onValueChange={setMealType}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -232,12 +277,9 @@ export default function Diary() {
             <Select value={mealUnit} onValueChange={setMealUnit}>
               <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="g">gramas</SelectItem>
-                <SelectItem value="unidade">unidade</SelectItem>
-                <SelectItem value="porção">porção</SelectItem>
-                <SelectItem value="colher">colher</SelectItem>
-                <SelectItem value="xícara">xícara</SelectItem>
-                <SelectItem value="fatia">fatia</SelectItem>
+                <SelectItem value="g">gramas</SelectItem><SelectItem value="unidade">unidade</SelectItem>
+                <SelectItem value="porção">porção</SelectItem><SelectItem value="colher">colher</SelectItem>
+                <SelectItem value="xícara">xícara</SelectItem><SelectItem value="fatia">fatia</SelectItem>
                 <SelectItem value="copo">copo</SelectItem>
               </SelectContent>
             </Select>
@@ -245,32 +287,68 @@ export default function Diary() {
           </div>
 
           {mealPreview && (
-            <div className="bg-primary/5 border border-primary/20 rounded-lg p-2 text-center text-[10px] grid grid-cols-5 gap-1">
-              <div><span className="font-bold text-xs">{mealPreview.calories}</span><br />kcal</div>
-              <div><span className="font-bold text-xs">{mealPreview.protein}</span><br />prot</div>
-              <div><span className="font-bold text-xs">{mealPreview.carbs}</span><br />carb</div>
-              <div><span className="font-bold text-xs">{mealPreview.fat}</span><br />gord</div>
-              <div><span className="font-bold text-xs">{mealPreview.fiber}</span><br />fib</div>
+            <div className="bg-primary/5 border border-primary/20 rounded-lg p-3">
+              <MacroBarChart protein={mealPreview.protein} carbs={mealPreview.carbs} fat={mealPreview.fat} fiber={mealPreview.fiber} calories={mealPreview.calories} />
             </div>
           )}
 
+          {/* Photo upload */}
+          <input ref={fileInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoSelect} />
+          <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="gap-1.5">
+            <Camera className="h-3.5 w-3.5" /> Foto do prato
+          </Button>
+          {photoPreview && <img src={photoPreview} alt="Preview" className="rounded-lg max-h-32 object-cover w-full" />}
+
           {meals.map(m => (
-            <div key={m.id} className="flex items-center justify-between rounded-lg bg-secondary p-3">
-              <div className="min-w-0 flex-1">
-                <span className="text-xs font-medium text-primary">{mealLabels[m.meal_type]}</span>
-                <p className="text-sm truncate">{m.description}</p>
-                <p className="text-[10px] text-muted-foreground">{m.quantity} · {m.calories}kcal · P{Number(m.protein||0).toFixed(0)}g C{Number(m.carbs||0).toFixed(0)}g G{Number(m.fat||0).toFixed(0)}g</p>
+            <div key={m.id} className="space-y-2 rounded-lg bg-secondary p-3">
+              {m.photo_url && <img src={m.photo_url} alt="" className="rounded-md max-h-32 object-cover w-full" />}
+              <div className="flex items-center justify-between">
+                <div className="min-w-0 flex-1">
+                  <span className="text-xs font-medium text-primary">{mealLabels[m.meal_type]}</span>
+                  <p className="text-sm truncate">{m.description}</p>
+                  <p className="text-[10px] text-muted-foreground">{m.quantity} · {m.calories}kcal</p>
+                </div>
+                <div className="flex items-center gap-1">
+                  <ShareToFeedButton
+                    activityType="recipe_cooked"
+                    defaultContent={`${mealLabels[m.meal_type]}: ${m.description} — ${m.calories} kcal`}
+                    metadata={{ calories: m.calories }}
+                    size="icon"
+                    variant="ghost"
+                  />
+                  <Button size="icon" variant="ghost" onClick={() => deleteMeal(m.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                </div>
               </div>
-              <Button size="icon" variant="ghost" onClick={() => deleteMeal(m.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
             </div>
           ))}
         </CardContent>
       </Card>
 
-      {/* Activities - simplified */}
+      {/* Activities with chart */}
       <Card>
-        <CardHeader><CardTitle className="text-base">🏃 Atividades Físicas</CardTitle></CardHeader>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base">🏃 Atividades Físicas</CardTitle>
+            {actTotals.min > 0 && <Badge variant="secondary">{actTotals.cal} kcal</Badge>}
+          </div>
+        </CardHeader>
         <CardContent className="space-y-3">
+          {/* Activity chart */}
+          {actChartData.length > 0 && (
+            <div className="bg-secondary/50 rounded-lg p-3">
+              <div className="h-[80px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={actChartData} barSize={24}>
+                    <XAxis dataKey="name" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                    <YAxis hide />
+                    <Bar dataKey="cal" fill="hsl(var(--wellness-green))" radius={[6, 6, 0, 0]} label={{ position: "top", fontSize: 9, fontWeight: 600 }} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <p className="text-[10px] text-center text-muted-foreground mt-1">Calorias por atividade</p>
+            </div>
+          )}
+
           <div className="grid grid-cols-3 gap-2">
             <Select value={actType} onValueChange={setActType}>
               <SelectTrigger><SelectValue /></SelectTrigger>
@@ -304,8 +382,13 @@ export default function Diary() {
                 <span className="text-sm font-medium">{activityLabels[a.activity_type] || a.activity_type}</span>
                 <span className="ml-2 text-sm text-muted-foreground">{a.duration_minutes} min</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1">
                 <Badge variant="secondary" className="text-xs">{a.calories_burned} kcal</Badge>
+                <ShareToFeedButton
+                  activityType={a.activity_type === "walk" ? "walk_end" : "workout_end"}
+                  defaultContent={`${activityLabels[a.activity_type] || a.activity_type} — ${a.duration_minutes} min, ${a.calories_burned} kcal queimadas 💪`}
+                  size="icon" variant="ghost"
+                />
                 <Button size="icon" variant="ghost" onClick={() => deleteActivity(a.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
               </div>
             </div>

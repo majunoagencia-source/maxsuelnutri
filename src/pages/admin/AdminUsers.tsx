@@ -7,20 +7,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { logAdminAction } from "@/lib/adminLogger";
-import { Search, Eye, Edit, UserX, UserCheck, Trash2 } from "lucide-react";
+import { Search, Eye, Edit, UserX, UserCheck, Trash2, UserPlus } from "lucide-react";
+import { Label } from "@/components/ui/label";
 
 interface UserProfile {
-  id: string;
-  name: string;
-  active: boolean;
-  created_at: string;
-  current_weight: number | null;
-  goal_weight: number | null;
-  main_goal: string | null;
-  plan_type: string;
-  age: number | null;
-  sex: string | null;
-  activity_level: string | null;
+  id: string; name: string; active: boolean; created_at: string;
+  current_weight: number | null; goal_weight: number | null;
+  main_goal: string | null; plan_type: string; age: number | null;
+  sex: string | null; activity_level: string | null;
 }
 
 export default function AdminUsers() {
@@ -31,6 +25,11 @@ export default function AdminUsers() {
   const [planFilter, setPlanFilter] = useState("all");
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
+  const [showInvite, setShowInvite] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteName, setInviteName] = useState("");
+  const [invitePlan, setInvitePlan] = useState("free");
+  const [inviteRole, setInviteRole] = useState("student");
   const { toast } = useToast();
 
   useEffect(() => { loadUsers(); }, []);
@@ -73,17 +72,96 @@ export default function AdminUsers() {
     loadUsers();
   };
 
+  const inviteUser = async () => {
+    if (!inviteEmail.trim()) return;
+    // Use Supabase Admin API via edge function or just create a signUp link
+    // For now, we generate a magic link invite via the auth API
+    const { data, error } = await supabase.auth.signUp({
+      email: inviteEmail.trim(),
+      password: Math.random().toString(36).slice(-12) + "A1!",
+      options: {
+        data: { name: inviteName || inviteEmail.split("@")[0] },
+      },
+    });
+
+    if (error) {
+      toast({ title: "Erro ao criar usuário", description: error.message, variant: "destructive" });
+      return;
+    }
+
+    if (data.user) {
+      // Update plan type
+      await supabase.from("profiles").update({ plan_type: invitePlan }).eq("id", data.user.id);
+      // Add role
+      if (inviteRole === "admin") {
+        await supabase.from("user_roles").insert({ user_id: data.user.id, role: "admin" as any });
+      }
+      await logAdminAction("invite", "user", data.user.id, { email: inviteEmail, plan: invitePlan, role: inviteRole });
+    }
+
+    toast({ title: "Usuário criado! ✅", description: `${inviteEmail} foi adicionado com plano ${planLabels[invitePlan]}` });
+    setShowInvite(false);
+    setInviteEmail(""); setInviteName(""); setInvitePlan("free"); setInviteRole("student");
+    loadUsers();
+  };
+
   const goalLabels: Record<string, string> = {
     lose_weight: "Emagrecer", maintain: "Manter", gain_muscle: "Ganhar massa", improve_habits: "Hábitos",
   };
-
   const planLabels: Record<string, string> = {
     free: "Gratuito", premium: "Premium", student: "Aluno", vip: "VIP",
   };
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">👥 Gestão de Usuários</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">👥 Gestão de Usuários</h1>
+        <Button onClick={() => setShowInvite(true)}>
+          <UserPlus className="h-4 w-4 mr-1" /> Novo Usuário
+        </Button>
+      </div>
+
+      {/* Invite dialog */}
+      <Dialog open={showInvite} onOpenChange={setShowInvite}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Adicionar Novo Usuário</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label className="text-sm">Email *</Label>
+              <Input placeholder="email@exemplo.com" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} />
+            </div>
+            <div>
+              <Label className="text-sm">Nome</Label>
+              <Input placeholder="Nome do usuário" value={inviteName} onChange={e => setInviteName(e.target.value)} />
+            </div>
+            <div>
+              <Label className="text-sm">Plano</Label>
+              <Select value={invitePlan} onValueChange={setInvitePlan}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="free">Gratuito</SelectItem>
+                  <SelectItem value="premium">Premium</SelectItem>
+                  <SelectItem value="student">Aluno</SelectItem>
+                  <SelectItem value="vip">VIP</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-sm">Tipo de acesso</Label>
+              <Select value={inviteRole} onValueChange={setInviteRole}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="student">Usuário comum</SelectItem>
+                  <SelectItem value="admin">Administrador</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button onClick={inviteUser} className="w-full" disabled={!inviteEmail.trim()}>
+              <UserPlus className="h-4 w-4 mr-1" /> Criar Usuário
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Filters */}
       <div className="flex flex-wrap gap-3">
@@ -113,7 +191,6 @@ export default function AdminUsers() {
 
       <p className="text-sm text-muted-foreground">{filtered.length} usuário(s)</p>
 
-      {/* Users list */}
       <div className="space-y-2">
         {filtered.map((u) => (
           <Card key={u.id}>
@@ -121,10 +198,10 @@ export default function AdminUsers() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <p className="font-medium truncate">{u.name || "Sem nome"}</p>
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${u.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${u.active ? 'bg-primary/10 text-primary' : 'bg-destructive/10 text-destructive'}`}>
                     {u.active ? "Ativo" : "Inativo"}
                   </span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground">
                     {planLabels[u.plan_type] || u.plan_type}
                   </span>
                 </div>
@@ -154,7 +231,6 @@ export default function AdminUsers() {
                     )}
                   </DialogContent>
                 </Dialog>
-
                 <Dialog>
                   <DialogTrigger asChild>
                     <Button size="icon" variant="ghost" onClick={() => setEditingUser(u)}><Edit className="h-4 w-4" /></Button>
@@ -162,23 +238,20 @@ export default function AdminUsers() {
                   <DialogContent>
                     <DialogHeader><DialogTitle>Editar Plano: {editingUser?.name}</DialogTitle></DialogHeader>
                     {editingUser && (
-                      <div className="space-y-3">
-                        <Select defaultValue={editingUser.plan_type} onValueChange={(v) => updatePlan(editingUser.id, v)}>
-                          <SelectTrigger><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="free">Gratuito</SelectItem>
-                            <SelectItem value="premium">Premium</SelectItem>
-                            <SelectItem value="student">Aluno</SelectItem>
-                            <SelectItem value="vip">VIP</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
+                      <Select defaultValue={editingUser.plan_type} onValueChange={(v) => updatePlan(editingUser.id, v)}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="free">Gratuito</SelectItem>
+                          <SelectItem value="premium">Premium</SelectItem>
+                          <SelectItem value="student">Aluno</SelectItem>
+                          <SelectItem value="vip">VIP</SelectItem>
+                        </SelectContent>
+                      </Select>
                     )}
                   </DialogContent>
                 </Dialog>
-
                 <Button size="icon" variant="ghost" onClick={() => toggleActive(u)}>
-                  {u.active ? <UserX className="h-4 w-4 text-destructive" /> : <UserCheck className="h-4 w-4 text-emerald-500" />}
+                  {u.active ? <UserX className="h-4 w-4 text-destructive" /> : <UserCheck className="h-4 w-4 text-primary" />}
                 </Button>
                 <Button size="icon" variant="ghost" onClick={() => deleteUser(u.id)}>
                   <Trash2 className="h-4 w-4 text-destructive" />
