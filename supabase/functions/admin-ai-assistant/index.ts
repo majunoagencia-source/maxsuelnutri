@@ -15,7 +15,28 @@ serve(async (req) => {
 
     const systemPrompts: Record<string, string> = {
       food: `Você é um nutricionista especialista. O administrador vai enviar textos com informações nutricionais de alimentos. Extraia e retorne um JSON com a chave "foods" contendo um array de objetos com: name, category (cereais/proteínas/frutas/legumes/verduras/laticínios/gorduras/bebidas/doces/industrializados/outros), calories_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fiber_per_100g, processing_level (natural/minimamente_processado/processado/ultraprocessado), glycemic_impact (low/medium/high), tags (array de strings). Se não tiver algum valor, estime com base em seu conhecimento. Responda APENAS com o JSON válido.`,
-      recipe: `Você é um chef nutricionista. O administrador vai enviar uma receita desorganizada. Organize e retorne no formato: TÍTULO, DESCRIÇÃO (2 linhas), INGREDIENTES (lista com quantidade e unidade), MODO DE PREPARO (passos numerados), INFORMAÇÕES NUTRICIONAIS ESTIMADAS POR PORÇÃO.`,
+      recipe: `Você é um chef nutricionista. O administrador vai enviar uma receita. Analise e retorne APENAS um JSON válido (sem markdown, sem backticks) com a seguinte estrutura:
+{
+  "recipe": {
+    "title": "Nome da receita",
+    "description": "Descrição curta e atraente (2 linhas)",
+    "servings": 4,
+    "prep_time_minutes": 30,
+    "calories_per_serving": 250,
+    "protein_per_serving": 15,
+    "carbs_per_serving": 30,
+    "fat_per_serving": 8,
+    "category": "geral",
+    "goal": "geral"
+  },
+  "ingredients": [
+    {"name": "ingrediente", "quantity": 100, "unit": "g"}
+  ],
+  "steps": [
+    {"instruction": "Passo detalhado"}
+  ]
+}
+Estime valores nutricionais se não fornecidos. category pode ser: geral, low_carb, vegana, fitness, sobremesa, sopa, salada. goal pode ser: geral, lose_weight, gain_muscle, maintain. Responda APENAS com o JSON.`,
       description: `Você é um redator especializado em saúde e bem-estar. Gere descrições atraentes e concisas para o conteúdo solicitado (receita, aula, desafio). Mantenha tom motivacional e informativo.`,
       duplicate: `Você é um assistente de dados. Analise a lista de nomes de alimentos e identifique possíveis duplicados, variações de escrita ou itens muito similares. Liste os grupos suspeitos.`,
     };
@@ -60,10 +81,24 @@ serve(async (req) => {
     // Try to parse as JSON for food mode
     if (mode === "food") {
       try {
-        // Extract JSON from markdown code blocks if present
         const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, content];
         const parsed = JSON.parse(jsonMatch[1]!.trim());
         return new Response(JSON.stringify({ foods: parsed.foods || parsed, result: content }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      } catch {
+        return new Response(JSON.stringify({ result: content }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
+    // Try to parse as JSON for recipe mode
+    if (mode === "recipe") {
+      try {
+        const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, content];
+        const parsed = JSON.parse(jsonMatch[1]!.trim());
+        return new Response(JSON.stringify({ parsedRecipe: parsed, result: content }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       } catch {
