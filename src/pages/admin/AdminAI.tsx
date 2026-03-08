@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { logAdminAction } from "@/lib/adminLogger";
+import { Switch } from "@/components/ui/switch";
 import { Bot, Send, Loader2, CheckCircle, Copy, ImagePlus, X, Pencil, Save } from "lucide-react";
 
 interface ParsedFood {
