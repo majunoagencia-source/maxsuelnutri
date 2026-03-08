@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Droplets, Moon, Timer, Scale, Plus, Trash2 } from "lucide-react";
+import { Droplets, Moon, Timer, Scale, Plus, Trash2, Search } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { findFood, calculateNutrition, calculateActivityCalories, activityLabels, intensityLabels, foodDatabase, FoodItem } from "@/lib/foodDatabase";
 
 export default function Diary() {
   const { user } = useAuth();
@@ -18,26 +20,45 @@ export default function Diary() {
   const [waterMl, setWaterMl] = useState(0);
   const [sleepHours, setSleepHours] = useState(0);
   const [fastingHours, setFastingHours] = useState(0);
-  const [weight, setWeight] = useState<string>("");
+  const [weight, setWeight] = useState("");
   const [notes, setNotes] = useState("");
 
   // Meals
   const [meals, setMeals] = useState<any[]>([]);
   const [mealType, setMealType] = useState("breakfast");
   const [mealDesc, setMealDesc] = useState("");
-  const [mealCal, setMealCal] = useState("");
+  const [mealQty, setMealQty] = useState("1");
+  const [mealUnit, setMealUnit] = useState("porção");
+  const [matchedFood, setMatchedFood] = useState<FoodItem | null>(null);
+  const [suggestions, setSuggestions] = useState<FoodItem[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   // Activities
   const [activities, setActivities] = useState<any[]>([]);
   const [actType, setActType] = useState("walk");
   const [actMin, setActMin] = useState("");
-  const [actCal, setActCal] = useState("");
+  const [actIntensity, setActIntensity] = useState("moderate");
+  const [userWeight, setUserWeight] = useState(70);
 
   const [saving, setSaving] = useState(false);
+
+  // Search food
+  useEffect(() => {
+    const q = mealDesc.toLowerCase().trim();
+    if (q.length < 2) { setSuggestions([]); setMatchedFood(null); return; }
+    const matches = foodDatabase.filter(f =>
+      f.name.toLowerCase().includes(q) || f.aliases.some(a => a.includes(q) || q.includes(a))
+    ).slice(0, 5);
+    setSuggestions(matches);
+    setMatchedFood(findFood(q));
+  }, [mealDesc]);
 
   useEffect(() => {
     if (!user) return;
     loadData();
+    // Get user weight for calorie calc
+    supabase.from("profiles").select("current_weight").eq("id", user.id).single()
+      .then(({ data }) => { if (data?.current_weight) setUserWeight(Number(data.current_weight)); });
   }, [user]);
 
   const loadData = async () => {
@@ -62,77 +83,72 @@ export default function Diary() {
   const saveDailyLog = async () => {
     if (!user) return;
     setSaving(true);
-    const payload = {
-      user_id: user.id,
-      log_date: today,
-      water_ml: waterMl,
-      sleep_hours: sleepHours,
-      fasting_hours: fastingHours,
-      weight: weight ? parseFloat(weight) : null,
-      notes,
-    };
+    const { error } = await supabase.from("daily_logs").upsert({
+      user_id: user.id, log_date: today, water_ml: waterMl,
+      sleep_hours: sleepHours, fasting_hours: fastingHours,
+      weight: weight ? parseFloat(weight) : null, notes,
+    }, { onConflict: "user_id,log_date" });
 
-    const { error } = await supabase.from("daily_logs").upsert(payload, { onConflict: "user_id,log_date" });
-    if (error) {
-      toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
-    } else {
-      toast({ title: "Diário salvo! ✅" });
-    }
+    if (error) toast({ title: "Erro", description: error.message, variant: "destructive" });
+    else toast({ title: "Diário salvo! ✅" });
     setSaving(false);
   };
 
-  const addMeal = async () => {
-    if (!user || !mealDesc) return;
-    const { error } = await supabase.from("meals").insert({
-      user_id: user.id,
-      meal_date: today,
-      meal_type: mealType,
-      description: mealDesc,
-      calories: mealCal ? parseInt(mealCal) : 0,
-    });
-    if (error) {
-      toast({ title: "Erro", description: error.message, variant: "destructive" });
-    } else {
-      setMealDesc("");
-      setMealCal("");
-      loadData();
-    }
+  const selectSuggestion = (food: FoodItem) => {
+    setMealDesc(food.name);
+    setMatchedFood(food);
+    setShowSuggestions(false);
+    setMealUnit("porção");
+    setMealQty("1");
   };
 
-  const deleteMeal = async (id: string) => {
-    await supabase.from("meals").delete().eq("id", id);
-    loadData();
+  const addMeal = async () => {
+    if (!user || !mealDesc.trim()) return;
+    const qty = parseFloat(mealQty) || 1;
+    let cal = 0, p = 0, c = 0, f = 0, fi = 0, proc = "natural", glyc = "low";
+    let quantityStr = `${qty} ${mealUnit}`;
+
+    if (matchedFood) {
+      const n = calculateNutrition(matchedFood, qty, mealUnit);
+      cal = n.calories; p = n.protein; c = n.carbs; f = n.fat; fi = n.fiber;
+      proc = n.processing; glyc = n.glycemic;
+      quantityStr = `${qty} ${mealUnit} (~${n.grams}g)`;
+    }
+
+    const { error } = await supabase.from("meals").insert({
+      user_id: user.id, meal_date: today, meal_type: mealType,
+      description: mealDesc.trim(), quantity: quantityStr,
+      calories: cal, protein: p, carbs: c, fat: f, fiber: fi,
+      processing_level: proc, glycemic_impact: glyc,
+    });
+    if (error) toast({ title: "Erro", description: error.message, variant: "destructive" });
+    else { setMealDesc(""); setMealQty("1"); setMatchedFood(null); loadData(); }
   };
+
+  const deleteMeal = async (id: string) => { await supabase.from("meals").delete().eq("id", id); loadData(); };
 
   const addActivity = async () => {
     if (!user || !actMin) return;
+    const duration = parseInt(actMin);
+    const caloriesBurned = calculateActivityCalories(actType, duration, actIntensity, userWeight);
+
     const { error } = await supabase.from("activities").insert({
-      user_id: user.id,
-      activity_date: today,
-      activity_type: actType,
-      duration_minutes: parseInt(actMin),
-      calories_burned: actCal ? parseInt(actCal) : 0,
+      user_id: user.id, activity_date: today, activity_type: actType,
+      duration_minutes: duration, calories_burned: caloriesBurned,
     });
-    if (error) {
-      toast({ title: "Erro", description: error.message, variant: "destructive" });
-    } else {
-      setActMin("");
-      setActCal("");
-      loadData();
-    }
+    if (error) toast({ title: "Erro", description: error.message, variant: "destructive" });
+    else { setActMin(""); loadData(); }
   };
 
-  const deleteActivity = async (id: string) => {
-    await supabase.from("activities").delete().eq("id", id);
-    loadData();
-  };
+  const deleteActivity = async (id: string) => { await supabase.from("activities").delete().eq("id", id); loadData(); };
 
-  const mealLabels: Record<string, string> = {
-    breakfast: "Café da manhã",
-    lunch: "Almoço",
-    dinner: "Jantar",
-    snack: "Lanche",
-  };
+  const mealLabels: Record<string, string> = { breakfast: "Café da manhã", lunch: "Almoço", dinner: "Jantar", snack: "Lanche" };
+
+  // Computed preview for current meal
+  const mealPreview = matchedFood ? calculateNutrition(matchedFood, parseFloat(mealQty) || 1, mealUnit) : null;
+
+  // Activity calorie preview
+  const actCalPreview = actMin ? calculateActivityCalories(actType, parseInt(actMin) || 0, actIntensity, userWeight) : 0;
 
   return (
     <div className="space-y-6">
@@ -140,9 +156,7 @@ export default function Diary() {
 
       {/* Quick metrics */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Registros Rápidos</CardTitle>
-        </CardHeader>
+        <CardHeader><CardTitle className="text-base">Registros Rápidos</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -150,32 +164,32 @@ export default function Diary() {
                 <Droplets className="h-4 w-4 text-wellness-blue" /> Água (ml)
               </label>
               <div className="flex gap-2">
-                <Input type="number" value={waterMl} onChange={(e) => setWaterMl(Number(e.target.value))} />
-                <Button size="sm" variant="outline" onClick={() => setWaterMl((w) => w + 250)}>+250</Button>
+                <Input type="number" value={waterMl} onChange={e => setWaterMl(Number(e.target.value))} />
+                <Button size="sm" variant="outline" onClick={() => setWaterMl(w => w + 250)}>+250</Button>
               </div>
             </div>
             <div>
               <label className="flex items-center gap-1 text-sm font-medium mb-1">
                 <Moon className="h-4 w-4 text-wellness-purple" /> Sono (h)
               </label>
-              <Input type="number" step="0.5" value={sleepHours} onChange={(e) => setSleepHours(Number(e.target.value))} />
+              <Input type="number" step="0.5" value={sleepHours} onChange={e => setSleepHours(Number(e.target.value))} />
             </div>
             <div>
               <label className="flex items-center gap-1 text-sm font-medium mb-1">
                 <Timer className="h-4 w-4 text-wellness-orange" /> Jejum (h)
               </label>
-              <Input type="number" step="0.5" value={fastingHours} onChange={(e) => setFastingHours(Number(e.target.value))} />
+              <Input type="number" step="0.5" value={fastingHours} onChange={e => setFastingHours(Number(e.target.value))} />
             </div>
             <div>
               <label className="flex items-center gap-1 text-sm font-medium mb-1">
                 <Scale className="h-4 w-4 text-primary" /> Peso (kg)
               </label>
-              <Input type="number" step="0.1" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="0.0" />
+              <Input type="number" step="0.1" value={weight} onChange={e => setWeight(e.target.value)} placeholder="0.0" />
             </div>
           </div>
           <div>
             <label className="text-sm font-medium mb-1 block">Observações do dia</label>
-            <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Como foi seu dia?" rows={2} />
+            <Textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Como foi seu dia?" rows={2} />
           </div>
           <Button onClick={saveDailyLog} disabled={saving} className="w-full">
             {saving ? "Salvando..." : "💾 Salvar registros"}
@@ -183,75 +197,115 @@ export default function Diary() {
         </CardContent>
       </Card>
 
-      {/* Meals */}
+      {/* Meals - simplified */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">🍽️ Refeições</CardTitle>
-        </CardHeader>
+        <CardHeader><CardTitle className="text-base">🍽️ Refeições</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex gap-2">
-            <Select value={mealType} onValueChange={setMealType}>
-              <SelectTrigger className="w-[140px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(mealLabels).map(([k, v]) => (
-                  <SelectItem key={k} value={k}>{v}</SelectItem>
+          <Select value={mealType} onValueChange={setMealType}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {Object.entries(mealLabels).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+            </SelectContent>
+          </Select>
+
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input placeholder="Nome do alimento..." value={mealDesc}
+              onChange={e => { setMealDesc(e.target.value); setShowSuggestions(true); }}
+              onFocus={() => setShowSuggestions(true)} className="pl-10" />
+            {showSuggestions && suggestions.length > 0 && (
+              <div className="absolute z-10 top-full mt-1 w-full bg-card border rounded-lg shadow-lg max-h-40 overflow-y-auto">
+                {suggestions.map(s => (
+                  <button key={s.name} onClick={() => selectSuggestion(s)}
+                    className="w-full text-left px-3 py-2 hover:bg-secondary text-sm border-b last:border-0">
+                    <span className="font-medium">{s.name}</span>
+                    <span className="text-xs text-muted-foreground ml-2">{s.calories}kcal/100g</span>
+                  </button>
                 ))}
+              </div>
+            )}
+          </div>
+
+          <div className="flex gap-2">
+            <Input type="number" step="0.5" min="0.5" placeholder="Qtd" value={mealQty}
+              onChange={e => setMealQty(e.target.value)} className="w-20" />
+            <Select value={mealUnit} onValueChange={setMealUnit}>
+              <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="g">gramas</SelectItem>
+                <SelectItem value="unidade">unidade</SelectItem>
+                <SelectItem value="porção">porção</SelectItem>
+                <SelectItem value="colher">colher</SelectItem>
+                <SelectItem value="xícara">xícara</SelectItem>
+                <SelectItem value="fatia">fatia</SelectItem>
+                <SelectItem value="copo">copo</SelectItem>
               </SelectContent>
             </Select>
-            <Input placeholder="Descrição" value={mealDesc} onChange={(e) => setMealDesc(e.target.value)} className="flex-1" />
-            <Input type="number" placeholder="kcal" value={mealCal} onChange={(e) => setMealCal(e.target.value)} className="w-20" />
-            <Button size="icon" onClick={addMeal}><Plus className="h-4 w-4" /></Button>
+            <Button onClick={addMeal} disabled={!mealDesc.trim()}><Plus className="h-4 w-4" /></Button>
           </div>
-          {meals.map((m) => (
+
+          {mealPreview && (
+            <div className="bg-primary/5 border border-primary/20 rounded-lg p-2 text-center text-[10px] grid grid-cols-5 gap-1">
+              <div><span className="font-bold text-xs">{mealPreview.calories}</span><br />kcal</div>
+              <div><span className="font-bold text-xs">{mealPreview.protein}</span><br />prot</div>
+              <div><span className="font-bold text-xs">{mealPreview.carbs}</span><br />carb</div>
+              <div><span className="font-bold text-xs">{mealPreview.fat}</span><br />gord</div>
+              <div><span className="font-bold text-xs">{mealPreview.fiber}</span><br />fib</div>
+            </div>
+          )}
+
+          {meals.map(m => (
             <div key={m.id} className="flex items-center justify-between rounded-lg bg-secondary p-3">
-              <div>
-                <span className="text-xs font-medium text-primary">{mealLabels[m.meal_type] || m.meal_type}</span>
-                <p className="text-sm">{m.description}</p>
+              <div className="min-w-0 flex-1">
+                <span className="text-xs font-medium text-primary">{mealLabels[m.meal_type]}</span>
+                <p className="text-sm truncate">{m.description}</p>
+                <p className="text-[10px] text-muted-foreground">{m.quantity} · {m.calories}kcal · P{Number(m.protein||0).toFixed(0)}g C{Number(m.carbs||0).toFixed(0)}g G{Number(m.fat||0).toFixed(0)}g</p>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium">{m.calories} kcal</span>
-                <Button size="icon" variant="ghost" onClick={() => deleteMeal(m.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-              </div>
+              <Button size="icon" variant="ghost" onClick={() => deleteMeal(m.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
             </div>
           ))}
         </CardContent>
       </Card>
 
-      {/* Activities */}
+      {/* Activities - simplified */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">🏃 Atividades Físicas</CardTitle>
-        </CardHeader>
+        <CardHeader><CardTitle className="text-base">🏃 Atividades Físicas</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <Select value={actType} onValueChange={setActType}>
-              <SelectTrigger className="w-[140px]">
-                <SelectValue />
-              </SelectTrigger>
+              <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="walk">Caminhada</SelectItem>
-                <SelectItem value="run">Corrida</SelectItem>
-                <SelectItem value="gym">Musculação</SelectItem>
-                <SelectItem value="swim">Natação</SelectItem>
-                <SelectItem value="bike">Ciclismo</SelectItem>
-                <SelectItem value="yoga">Yoga</SelectItem>
-                <SelectItem value="other">Outro</SelectItem>
+                {Object.entries(activityLabels).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
               </SelectContent>
             </Select>
-            <Input type="number" placeholder="min" value={actMin} onChange={(e) => setActMin(e.target.value)} className="w-20" />
-            <Input type="number" placeholder="kcal" value={actCal} onChange={(e) => setActCal(e.target.value)} className="w-20" />
-            <Button size="icon" onClick={addActivity}><Plus className="h-4 w-4" /></Button>
+            <Input type="number" placeholder="min" value={actMin} onChange={e => setActMin(e.target.value)} />
+            <Select value={actIntensity} onValueChange={setActIntensity}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {Object.entries(intensityLabels).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
-          {activities.map((a) => (
+
+          {actCalPreview > 0 && (
+            <div className="bg-primary/5 border border-primary/20 rounded-lg p-2 text-center">
+              <span className="text-xs text-muted-foreground">Estimativa: </span>
+              <span className="font-bold text-sm text-primary">{actCalPreview} kcal</span>
+            </div>
+          )}
+
+          <Button onClick={addActivity} className="w-full" disabled={!actMin}>
+            <Plus className="h-4 w-4 mr-1" /> Registrar Atividade
+          </Button>
+
+          {activities.map(a => (
             <div key={a.id} className="flex items-center justify-between rounded-lg bg-secondary p-3">
               <div>
-                <span className="text-sm font-medium">{a.activity_type}</span>
+                <span className="text-sm font-medium">{activityLabels[a.activity_type] || a.activity_type}</span>
                 <span className="ml-2 text-sm text-muted-foreground">{a.duration_minutes} min</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-sm">{a.calories_burned} kcal</span>
+                <Badge variant="secondary" className="text-xs">{a.calories_burned} kcal</Badge>
                 <Button size="icon" variant="ghost" onClick={() => deleteActivity(a.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
               </div>
             </div>
