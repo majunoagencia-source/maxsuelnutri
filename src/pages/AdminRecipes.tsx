@@ -24,8 +24,17 @@ interface Step { id?: string; step_number: number; instruction: string }
 const emptyRecipe = {
   title: "", description: "", image_url: "", video_url: "", servings: 1,
   prep_time_minutes: 30, calories_per_serving: 0, protein_per_serving: 0,
-  carbs_per_serving: 0, fat_per_serving: 0, published: false,
+  carbs_per_serving: 0, fat_per_serving: 0, published: false, category: "geral",
 };
+
+const categoryOptions = [
+  { value: "cafe", label: "☕ Café da Manhã" },
+  { value: "almoco", label: "🍛 Almoço" },
+  { value: "jantar", label: "🌙 Jantar" },
+  { value: "lanche", label: "🥪 Lanche" },
+  { value: "sobremesa", label: "🍰 Sobremesa" },
+  { value: "geral", label: "🍽️ Geral" },
+];
 
 export default function AdminRecipes() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
