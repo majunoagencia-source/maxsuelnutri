@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { logAdminAction } from "@/lib/adminLogger";
-import { Bot, Send, Loader2, CheckCircle, Copy } from "lucide-react";
+import { Bot, Send, Loader2, CheckCircle, Copy, ImagePlus, X, Pencil, Save } from "lucide-react";
 
 interface ParsedFood {
   name: string;
@@ -21,12 +23,34 @@ interface ParsedFood {
   tags: string[];
 }
 
+interface ParsedRecipe {
+  recipe: {
+    title: string;
+    description: string;
+    servings: number;
+    prep_time_minutes: number;
+    calories_per_serving: number;
+    protein_per_serving: number;
+    carbs_per_serving: number;
+    fat_per_serving: number;
+    category: string;
+    goal: string;
+  };
+  ingredients: { name: string; quantity: number; unit: string }[];
+  steps: { instruction: string }[];
+}
+
 export default function AdminAI() {
   const [input, setInput] = useState("");
   const [mode, setMode] = useState("food");
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [result, setResult] = useState("");
   const [parsedFoods, setParsedFoods] = useState<ParsedFood[]>([]);
+  const [parsedRecipe, setParsedRecipe] = useState<ParsedRecipe | null>(null);
+  const [recipeImageUrl, setRecipeImageUrl] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const processInput = async () => {
@@ -34,6 +58,7 @@ export default function AdminAI() {
     setLoading(true);
     setResult("");
     setParsedFoods([]);
+    setParsedRecipe(null);
 
     try {
       const { data, error } = await supabase.functions.invoke("admin-ai-assistant", {
@@ -42,17 +67,94 @@ export default function AdminAI() {
 
       if (error) throw error;
 
-      if (data?.result) {
-        setResult(data.result);
-      }
-      if (data?.foods && Array.isArray(data.foods)) {
-        setParsedFoods(data.foods);
-      }
+      if (data?.result) setResult(data.result);
+      if (data?.foods && Array.isArray(data.foods)) setParsedFoods(data.foods);
+      if (data?.parsedRecipe) setParsedRecipe(data.parsedRecipe);
     } catch (e: any) {
       toast({ title: "Erro", description: e.message || "Falha ao processar", variant: "destructive" });
     } finally {
       setLoading(false);
     }
+  };
+
+  const uploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files?.[0]) return;
+    setUploading(true);
+    const file = e.target.files[0];
+    const path = `${Date.now()}-${file.name}`;
+    const { error } = await supabase.storage.from("recipe-images").upload(path, file);
+    if (error) { toast({ title: "Erro no upload", variant: "destructive" }); setUploading(false); return; }
+    const { data } = supabase.storage.from("recipe-images").getPublicUrl(path);
+    setRecipeImageUrl(data.publicUrl);
+    setUploading(false);
+  };
+
+  const saveRecipe = async () => {
+    if (!parsedRecipe) return;
+    setSaving(true);
+
+    try {
+      const r = parsedRecipe.recipe;
+      const { data: recipeData, error: recipeError } = await supabase.from("recipes").insert({
+        title: r.title,
+        description: r.description || "",
+        servings: r.servings || 1,
+        prep_time_minutes: r.prep_time_minutes || 0,
+        calories_per_serving: r.calories_per_serving || 0,
+        protein_per_serving: r.protein_per_serving || 0,
+        carbs_per_serving: r.carbs_per_serving || 0,
+        fat_per_serving: r.fat_per_serving || 0,
+        category: r.category || "geral",
+        goal: r.goal || "geral",
+        image_url: recipeImageUrl || null,
+        published: false,
+      }).select("id").single();
+
+      if (recipeError) throw recipeError;
+      const recipeId = recipeData.id;
+
+      if (parsedRecipe.ingredients?.length > 0) {
+        await supabase.from("recipe_ingredients").insert(
+          parsedRecipe.ingredients.map((ing, i) => ({
+            recipe_id: recipeId,
+            name: ing.name,
+            quantity: ing.quantity || 0,
+            unit: ing.unit || "g",
+            position: i,
+          }))
+        );
+      }
+
+      if (parsedRecipe.steps?.length > 0) {
+        await supabase.from("recipe_steps").insert(
+          parsedRecipe.steps.map((s, i) => ({
+            recipe_id: recipeId,
+            step_number: i + 1,
+            instruction: s.instruction,
+          }))
+        );
+      }
+
+      await logAdminAction("create", "recipe", recipeId, { title: r.title, via: "ai_assistant" });
+
+      toast({ title: "✅ Receita cadastrada!", description: `"${r.title}" salva como rascunho. Edite em Gerenciar Receitas.` });
+      setParsedRecipe(null);
+      setRecipeImageUrl("");
+      setResult("");
+      setInput("");
+    } catch (e: any) {
+      toast({ title: "Erro ao salvar", description: e.message, variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateRecipeField = (field: string, value: any) => {
+    if (!parsedRecipe) return;
+    setParsedRecipe({
+      ...parsedRecipe,
+      recipe: { ...parsedRecipe.recipe, [field]: value },
+    });
   };
 
   const saveFoods = async () => {
@@ -77,7 +179,7 @@ export default function AdminAI() {
 
   const modes = [
     { value: "food", label: "Cadastrar Alimentos" },
-    { value: "recipe", label: "Organizar Receita" },
+    { value: "recipe", label: "Cadastrar Receita" },
     { value: "description", label: "Gerar Descrição" },
     { value: "duplicate", label: "Detectar Duplicados" },
   ];
@@ -103,7 +205,7 @@ export default function AdminAI() {
               mode === "food"
                 ? "Cole aqui os dados nutricionais. Ex:\nArroz branco cozido - 130 kcal, 2.7g proteína, 28g carboidratos, 0.3g gordura, 0.4g fibra por 100g"
                 : mode === "recipe"
-                  ? "Cole a receita aqui para organizar ingredientes e modo de preparo..."
+                  ? "Cole a receita aqui (pode ser desorganizada). A IA vai estruturar e cadastrar automaticamente!\nEx: Frango grelhado com batata doce, 400g de peito, 2 batatas médias..."
                   : mode === "description"
                     ? "Descreva o que precisa (receita, aula, desafio) e a IA sugere uma descrição..."
                     : "Cole nomes de alimentos para verificar possíveis duplicados..."
@@ -113,6 +215,26 @@ export default function AdminAI() {
             rows={6}
           />
 
+          {/* Recipe image upload - only show in recipe mode */}
+          {mode === "recipe" && (
+            <div>
+              <Label className="text-sm">Foto da receita (opcional)</Label>
+              <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={uploadImage} />
+              {recipeImageUrl ? (
+                <div className="relative mt-1">
+                  <img src={recipeImageUrl} alt="Preview" className="w-full h-32 object-cover rounded-lg" />
+                  <Button size="icon" variant="destructive" className="absolute top-1 right-1 h-6 w-6" onClick={() => setRecipeImageUrl("")}>
+                    <X className="h-3 w-3" />
+                  </Button>
+                </div>
+              ) : (
+                <Button variant="outline" className="w-full mt-1" onClick={() => fileRef.current?.click()} disabled={uploading}>
+                  <ImagePlus className="h-4 w-4 mr-2" /> {uploading ? "Enviando..." : "Upload Foto"}
+                </Button>
+              )}
+            </div>
+          )}
+
           <Button onClick={processInput} disabled={loading || !input.trim()} className="w-full">
             {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Send className="h-4 w-4 mr-2" />}
             Processar
@@ -120,8 +242,83 @@ export default function AdminAI() {
         </CardContent>
       </Card>
 
-      {/* Result display */}
-      {result && (
+      {/* Parsed Recipe Preview */}
+      {parsedRecipe && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <Pencil className="h-4 w-4" /> Receita Identificada — Revise antes de salvar
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {recipeImageUrl && (
+              <img src={recipeImageUrl} alt="Receita" className="w-full h-40 object-cover rounded-lg" />
+            )}
+
+            <div>
+              <Label className="text-xs">Título</Label>
+              <Input value={parsedRecipe.recipe.title} onChange={e => updateRecipeField("title", e.target.value)} />
+            </div>
+            <div>
+              <Label className="text-xs">Descrição</Label>
+              <Textarea value={parsedRecipe.recipe.description} onChange={e => updateRecipeField("description", e.target.value)} rows={2} />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div><Label className="text-xs">Porções</Label><Input type="number" min={1} value={parsedRecipe.recipe.servings} onChange={e => updateRecipeField("servings", parseInt(e.target.value) || 1)} /></div>
+              <div><Label className="text-xs">Preparo (min)</Label><Input type="number" min={0} value={parsedRecipe.recipe.prep_time_minutes} onChange={e => updateRecipeField("prep_time_minutes", parseInt(e.target.value) || 0)} /></div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div><Label className="text-xs">Calorias/porção</Label><Input type="number" min={0} value={parsedRecipe.recipe.calories_per_serving} onChange={e => updateRecipeField("calories_per_serving", parseInt(e.target.value) || 0)} /></div>
+              <div><Label className="text-xs">Proteína (g)</Label><Input type="number" min={0} step="0.1" value={parsedRecipe.recipe.protein_per_serving} onChange={e => updateRecipeField("protein_per_serving", parseFloat(e.target.value) || 0)} /></div>
+              <div><Label className="text-xs">Carbos (g)</Label><Input type="number" min={0} step="0.1" value={parsedRecipe.recipe.carbs_per_serving} onChange={e => updateRecipeField("carbs_per_serving", parseFloat(e.target.value) || 0)} /></div>
+              <div><Label className="text-xs">Gordura (g)</Label><Input type="number" min={0} step="0.1" value={parsedRecipe.recipe.fat_per_serving} onChange={e => updateRecipeField("fat_per_serving", parseFloat(e.target.value) || 0)} /></div>
+            </div>
+
+            {/* Ingredients preview */}
+            {parsedRecipe.ingredients?.length > 0 && (
+              <div>
+                <Label className="text-xs font-medium">Ingredientes ({parsedRecipe.ingredients.length})</Label>
+                <div className="space-y-1 mt-1">
+                  {parsedRecipe.ingredients.map((ing, i) => (
+                    <div key={i} className="text-sm bg-secondary rounded px-2 py-1">
+                      {ing.quantity} {ing.unit} — {ing.name}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Steps preview */}
+            {parsedRecipe.steps?.length > 0 && (
+              <div>
+                <Label className="text-xs font-medium">Modo de Preparo ({parsedRecipe.steps.length} passos)</Label>
+                <div className="space-y-1 mt-1">
+                  {parsedRecipe.steps.map((s, i) => (
+                    <div key={i} className="text-sm bg-secondary rounded px-2 py-1 flex gap-2">
+                      <span className="font-bold text-primary flex-shrink-0">{i + 1}.</span>
+                      <span>{s.instruction}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <p className="text-xs text-muted-foreground">
+              A receita será salva como <strong>rascunho</strong>. Você pode editar detalhes em <strong>Gerenciar Receitas</strong>.
+            </p>
+
+            <Button onClick={saveRecipe} disabled={saving} className="w-full">
+              {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+              Cadastrar Receita
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Generic result display (non-recipe modes) */}
+      {result && !parsedRecipe && (
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
