@@ -305,8 +305,13 @@ export default function AdminAI() {
               </div>
             )}
 
+            <div className="flex items-center gap-2">
+              <Switch checked={parsedRecipe.recipe.published || false} onCheckedChange={v => updateRecipeField("published", v)} />
+              <Label className="text-xs">Publicar receita agora</Label>
+            </div>
+
             <p className="text-xs text-muted-foreground">
-              A receita será salva como <strong>rascunho</strong>. Você pode editar detalhes em <strong>Gerenciar Receitas</strong>.
+              {parsedRecipe.recipe.published ? "A receita ficará visível para os usuários." : "A receita será salva como rascunho. Publique em Gerenciar Receitas."}
             </p>
 
             <Button onClick={saveRecipe} disabled={saving} className="w-full">
