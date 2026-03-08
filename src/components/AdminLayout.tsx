@@ -20,6 +20,7 @@ const adminNav = [
   { to: "/admin/reports", icon: BarChart3, label: "Relatórios" },
   { to: "/admin/announcements", icon: Megaphone, label: "Comunicados" },
   { to: "/admin/logs", icon: FileText, label: "Logs" },
+  { to: "/admin/settings", icon: Settings, label: "Configurações" },
 ];
 
 export function AdminLayout({ children }: { children: ReactNode }) {
