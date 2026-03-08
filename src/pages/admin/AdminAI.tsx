@@ -36,6 +36,7 @@ interface ParsedRecipe {
     fat_per_serving: number;
     category: string;
     goal: string;
+    published?: boolean;
   };
   ingredients: { name: string; quantity: number; unit: string }[];
   steps: { instruction: string }[];
