@@ -298,31 +298,69 @@ export default function Diary() {
             <Camera className="h-3.5 w-3.5" /> Foto do prato
           </Button>
           {photoPreview && <img src={photoPreview} alt="Preview" className="rounded-lg max-h-32 object-cover w-full" />}
-
-          {meals.map(m => (
-            <div key={m.id} className="space-y-2 rounded-lg bg-secondary p-3">
-              {m.photo_url && <img src={m.photo_url} alt="" className="rounded-md max-h-32 object-cover w-full" />}
-              <div className="flex items-center justify-between">
-                <div className="min-w-0 flex-1">
-                  <span className="text-xs font-medium text-primary">{mealLabels[m.meal_type]}</span>
-                  <p className="text-sm truncate">{m.description}</p>
-                  <p className="text-[10px] text-muted-foreground">{m.quantity} · {m.calories}kcal</p>
-                </div>
-                <div className="flex items-center gap-1">
-                  <ShareToFeedButton
-                    activityType="recipe_cooked"
-                    defaultContent={`${mealLabels[m.meal_type]}: ${m.description} — ${m.calories} kcal`}
-                    metadata={{ calories: m.calories }}
-                    size="icon"
-                    variant="ghost"
-                  />
-                  <Button size="icon" variant="ghost" onClick={() => deleteMeal(m.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                </div>
-              </div>
-            </div>
-          ))}
         </CardContent>
       </Card>
+
+      {/* Meals grouped by type with individual graphs */}
+      {Object.entries(
+        meals.reduce<Record<string, any[]>>((acc, m) => {
+          if (!acc[m.meal_type]) acc[m.meal_type] = [];
+          acc[m.meal_type].push(m);
+          return acc;
+        }, {})
+      ).map(([type, typeMeals]) => {
+        const typeTotal = typeMeals.reduce((acc: any, m: any) => ({
+          cal: acc.cal + (m.calories || 0), protein: acc.protein + Number(m.protein || 0),
+          carbs: acc.carbs + Number(m.carbs || 0), fat: acc.fat + Number(m.fat || 0), fiber: acc.fiber + Number(m.fiber || 0),
+        }), { cal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 });
+
+        return (
+          <Card key={type}>
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm">{mealLabels[type] || type}</CardTitle>
+                <Badge variant="secondary" className="text-xs">{typeTotal.cal} kcal</Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {typeTotal.cal > 0 && (
+                <div className="bg-secondary/50 rounded-lg p-3 space-y-2">
+                  <MacroPieChart protein={typeTotal.protein} carbs={typeTotal.carbs} fat={typeTotal.fat} size={80} />
+                  <MacroBarChart protein={typeTotal.protein} carbs={typeTotal.carbs} fat={typeTotal.fat} fiber={typeTotal.fiber} calories={typeTotal.cal} />
+                </div>
+              )}
+              {typeMeals.map((m: any) => (
+                <div key={m.id} className="space-y-2 rounded-lg bg-secondary p-3">
+                  {m.photo_url && <img src={m.photo_url} alt="" className="rounded-md max-h-32 object-cover w-full" />}
+                  <div className="flex items-center justify-between">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm truncate">{m.description}</p>
+                      <p className="text-[10px] text-muted-foreground">{m.quantity} · {m.calories}kcal</p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <ShareToFeedButton activityType="recipe_cooked"
+                        defaultContent={`${mealLabels[m.meal_type]}: ${m.description} — ${m.calories} kcal`}
+                        metadata={{ calories: m.calories }} size="icon" variant="ghost" />
+                      <Button size="icon" variant="ghost" onClick={() => deleteMeal(m.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-5 gap-1 text-center text-[10px] bg-muted/50 rounded-md p-1.5">
+                    <div><span className="font-bold">{m.calories}</span> kcal</div>
+                    <div><span className="font-bold">{Number(m.protein || 0).toFixed(0)}</span>g P</div>
+                    <div><span className="font-bold">{Number(m.carbs || 0).toFixed(0)}</span>g C</div>
+                    <div><span className="font-bold">{Number(m.fat || 0).toFixed(0)}</span>g G</div>
+                    <div><span className="font-bold">{Number(m.fiber || 0).toFixed(0)}</span>g F</div>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        );
+      })}
+
+      {meals.length === 0 && (
+        <p className="text-center text-sm text-muted-foreground">Nenhuma refeição registrada hoje.</p>
+      )}
 
       {/* Activities with chart */}
       <Card>

@@ -3,10 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Droplets, Moon, Timer, Flame, Dumbbell, TrendingDown, Play, Apple, Zap } from "lucide-react";
+import { Droplets, Moon, Timer, Flame, Dumbbell, TrendingDown, Play, Zap } from "lucide-react";
 import { DailySummary } from "@/components/DailySummary";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { QuickMealForm } from "@/components/QuickMealForm";
 
 interface Profile {
   name: string;
@@ -38,30 +39,27 @@ export default function Dashboard() {
   const [fastingElapsed, setFastingElapsed] = useState(0);
   const [lastSleepHours, setLastSleepHours] = useState<number | null>(null);
 
-  useEffect(() => {
+  const fetchData = async () => {
     if (!user) return;
     const today = new Date().toISOString().split("T")[0];
+    const [profileRes, logRes, mealsRes, actRes, fastRes, sleepRes] = await Promise.all([
+      supabase.from("profiles").select("name, current_weight, goal_weight").eq("id", user.id).single(),
+      supabase.from("daily_logs").select("water_ml, sleep_hours, fasting_hours, weight").eq("user_id", user.id).eq("log_date", today).maybeSingle(),
+      supabase.from("meals").select("calories").eq("user_id", user.id).eq("meal_date", today),
+      supabase.from("activities").select("duration_minutes").eq("user_id", user.id).eq("activity_date", today),
+      supabase.from("fasting_sessions").select("started_at, goal_hours, total_paused_seconds, status").eq("user_id", user.id).in("status", ["active", "paused"]).order("started_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.from("sleep_logs").select("duration_hours").eq("user_id", user.id).order("sleep_date", { ascending: false }).limit(1).maybeSingle(),
+    ]);
 
-    const fetchData = async () => {
-      const [profileRes, logRes, mealsRes, actRes, fastRes, sleepRes] = await Promise.all([
-        supabase.from("profiles").select("name, current_weight, goal_weight").eq("id", user.id).single(),
-        supabase.from("daily_logs").select("water_ml, sleep_hours, fasting_hours, weight").eq("user_id", user.id).eq("log_date", today).maybeSingle(),
-        supabase.from("meals").select("calories").eq("user_id", user.id).eq("meal_date", today),
-        supabase.from("activities").select("duration_minutes").eq("user_id", user.id).eq("activity_date", today),
-        supabase.from("fasting_sessions").select("started_at, goal_hours, total_paused_seconds, status").eq("user_id", user.id).in("status", ["active", "paused"]).order("started_at", { ascending: false }).limit(1).maybeSingle(),
-        supabase.from("sleep_logs").select("duration_hours").eq("user_id", user.id).order("sleep_date", { ascending: false }).limit(1).maybeSingle(),
-      ]);
+    if (profileRes.data) setProfile(profileRes.data as Profile);
+    if (logRes.data) setDayData(logRes.data as DayData);
+    if (mealsRes.data) setCalories(mealsRes.data.reduce((s, m) => s + (m.calories || 0), 0));
+    if (actRes.data) setActivityMin(actRes.data.reduce((s, a) => s + (a.duration_minutes || 0), 0));
+    if (fastRes.data) setActiveFasting(fastRes.data as ActiveFasting);
+    if (sleepRes.data) setLastSleepHours(Number(sleepRes.data.duration_hours));
+  };
 
-      if (profileRes.data) setProfile(profileRes.data as Profile);
-      if (logRes.data) setDayData(logRes.data as DayData);
-      if (mealsRes.data) setCalories(mealsRes.data.reduce((s, m) => s + (m.calories || 0), 0));
-      if (actRes.data) setActivityMin(actRes.data.reduce((s, a) => s + (a.duration_minutes || 0), 0));
-      if (fastRes.data) setActiveFasting(fastRes.data as ActiveFasting);
-      if (sleepRes.data) setLastSleepHours(Number(sleepRes.data.duration_hours));
-    };
-
-    fetchData();
-  }, [user]);
+  useEffect(() => { fetchData(); }, [user]);
 
   // Fasting timer
   useEffect(() => {
@@ -166,6 +164,9 @@ export default function Dashboard() {
           </Link>
         ))}
       </div>
+
+      {/* Quick Meal Form */}
+      <QuickMealForm onMealAdded={fetchData} />
 
       {/* Daily summary */}
       <DailySummary />
