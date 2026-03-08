@@ -22,6 +22,7 @@ import Admin from "./pages/Admin";
 import Recipes from "./pages/Recipes";
 import RecipeDetail from "./pages/RecipeDetail";
 import AdminRecipes from "./pages/AdminRecipes";
+import Community from "./pages/Community";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
