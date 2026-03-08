@@ -80,6 +80,110 @@ export type Database = {
         }
         Relationships: []
       }
+      challenge_participants: {
+        Row: {
+          challenge_id: string
+          completed: boolean
+          id: string
+          joined_at: string
+          progress: number
+          user_id: string
+        }
+        Insert: {
+          challenge_id: string
+          completed?: boolean
+          id?: string
+          joined_at?: string
+          progress?: number
+          user_id: string
+        }
+        Update: {
+          challenge_id?: string
+          completed?: boolean
+          id?: string
+          joined_at?: string
+          progress?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_participants_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      challenges: {
+        Row: {
+          active: boolean
+          challenge_type: string
+          created_at: string
+          description: string | null
+          duration_days: number
+          goal_value: number
+          icon: string | null
+          id: string
+          title: string
+        }
+        Insert: {
+          active?: boolean
+          challenge_type: string
+          created_at?: string
+          description?: string | null
+          duration_days?: number
+          goal_value?: number
+          icon?: string | null
+          id?: string
+          title: string
+        }
+        Update: {
+          active?: boolean
+          challenge_type?: string
+          created_at?: string
+          description?: string | null
+          duration_days?: number
+          goal_value?: number
+          icon?: string | null
+          id?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      community_posts: {
+        Row: {
+          activity_type: string
+          content: string
+          created_at: string
+          id: string
+          metadata: Json | null
+          post_type: string
+          user_id: string
+          visibility: string
+        }
+        Insert: {
+          activity_type: string
+          content: string
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          post_type?: string
+          user_id: string
+          visibility?: string
+        }
+        Update: {
+          activity_type?: string
+          content?: string
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          post_type?: string
+          user_id?: string
+          visibility?: string
+        }
+        Relationships: []
+      }
       courses: {
         Row: {
           cover_position: string
@@ -223,6 +327,27 @@ export type Database = {
           status?: string
           total_paused_seconds?: number
           user_id?: string
+        }
+        Relationships: []
+      }
+      follows: {
+        Row: {
+          created_at: string
+          follower_id: string
+          following_id: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          follower_id: string
+          following_id: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          follower_id?: string
+          following_id?: string
+          id?: string
         }
         Relationships: []
       }
@@ -461,12 +586,74 @@ export type Database = {
         }
         Relationships: []
       }
+      post_comments: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_comments_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      post_likes: {
+        Row: {
+          created_at: string
+          id: string
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           active: boolean
           activity_level: string | null
           age: number | null
           avatar_url: string | null
+          community_visibility: string
           created_at: string
           current_weight: number | null
           goal_weight: number | null
@@ -481,6 +668,7 @@ export type Database = {
           activity_level?: string | null
           age?: number | null
           avatar_url?: string | null
+          community_visibility?: string
           created_at?: string
           current_weight?: number | null
           goal_weight?: number | null
@@ -495,6 +683,7 @@ export type Database = {
           activity_level?: string | null
           age?: number | null
           avatar_url?: string | null
+          community_visibility?: string
           created_at?: string
           current_weight?: number | null
           goal_weight?: number | null
@@ -681,6 +870,33 @@ export type Database = {
           slept_at?: string
           user_id?: string
           woke_at?: string
+        }
+        Relationships: []
+      }
+      user_badges: {
+        Row: {
+          badge_description: string | null
+          badge_icon: string
+          badge_name: string
+          earned_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          badge_description?: string | null
+          badge_icon?: string
+          badge_name: string
+          earned_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          badge_description?: string | null
+          badge_icon?: string
+          badge_name?: string
+          earned_at?: string
+          id?: string
+          user_id?: string
         }
         Relationships: []
       }
