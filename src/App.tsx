@@ -10,6 +10,8 @@ import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import Diary from "./pages/Diary";
+import Nutrition from "./pages/Nutrition";
+import EnergyBalance from "./pages/EnergyBalance";
 import Fasting from "./pages/Fasting";
 import Hydration from "./pages/Hydration";
 import SleepPage from "./pages/Sleep";
