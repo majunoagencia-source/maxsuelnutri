@@ -154,6 +154,42 @@ export type Database = {
           },
         ]
       }
+      fasting_sessions: {
+        Row: {
+          created_at: string
+          ended_at: string | null
+          goal_hours: number
+          id: string
+          paused_at: string | null
+          started_at: string
+          status: string
+          total_paused_seconds: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          ended_at?: string | null
+          goal_hours?: number
+          id?: string
+          paused_at?: string | null
+          started_at?: string
+          status?: string
+          total_paused_seconds?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          ended_at?: string | null
+          goal_hours?: number
+          id?: string
+          paused_at?: string | null
+          started_at?: string
+          status?: string
+          total_paused_seconds?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       lesson_comments: {
         Row: {
           comment_text: string
@@ -404,6 +440,39 @@ export type Database = {
           main_goal?: string | null
           name?: string
           sex?: string | null
+        }
+        Relationships: []
+      }
+      sleep_logs: {
+        Row: {
+          created_at: string
+          duration_hours: number | null
+          id: string
+          quality: string
+          sleep_date: string
+          slept_at: string
+          user_id: string
+          woke_at: string
+        }
+        Insert: {
+          created_at?: string
+          duration_hours?: number | null
+          id?: string
+          quality?: string
+          sleep_date?: string
+          slept_at: string
+          user_id: string
+          woke_at: string
+        }
+        Update: {
+          created_at?: string
+          duration_hours?: number | null
+          id?: string
+          quality?: string
+          sleep_date?: string
+          slept_at?: string
+          user_id?: string
+          woke_at?: string
         }
         Relationships: []
       }
