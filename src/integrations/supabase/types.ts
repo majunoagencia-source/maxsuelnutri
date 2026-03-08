@@ -371,29 +371,56 @@ export type Database = {
       meals: {
         Row: {
           calories: number | null
+          carbs: number | null
           created_at: string
           description: string | null
+          fat: number | null
+          fiber: number | null
+          glycemic_impact: string | null
           id: string
           meal_date: string
+          meal_time: string | null
           meal_type: string
+          notes: string | null
+          processing_level: string | null
+          protein: number | null
+          quantity: string | null
           user_id: string
         }
         Insert: {
           calories?: number | null
+          carbs?: number | null
           created_at?: string
           description?: string | null
+          fat?: number | null
+          fiber?: number | null
+          glycemic_impact?: string | null
           id?: string
           meal_date?: string
+          meal_time?: string | null
           meal_type?: string
+          notes?: string | null
+          processing_level?: string | null
+          protein?: number | null
+          quantity?: string | null
           user_id: string
         }
         Update: {
           calories?: number | null
+          carbs?: number | null
           created_at?: string
           description?: string | null
+          fat?: number | null
+          fiber?: number | null
+          glycemic_impact?: string | null
           id?: string
           meal_date?: string
+          meal_time?: string | null
           meal_type?: string
+          notes?: string | null
+          processing_level?: string | null
+          protein?: number | null
+          quantity?: string | null
           user_id?: string
         }
         Relationships: []

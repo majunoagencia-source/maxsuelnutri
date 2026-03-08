@@ -3,7 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Droplets, Moon, Timer, Flame, Dumbbell, TrendingDown, Play } from "lucide-react";
+import { Droplets, Moon, Timer, Flame, Dumbbell, TrendingDown, Play, Apple, Zap } from "lucide-react";
+import { DailySummary } from "@/components/DailySummary";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 
@@ -166,10 +167,16 @@ export default function Dashboard() {
         ))}
       </div>
 
+      {/* Daily summary */}
+      <DailySummary />
+
       {/* Quick actions */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Button asChild variant="outline" className="h-auto py-3 flex-col">
-          <Link to="/diary">📝 Diário</Link>
+          <Link to="/nutrition">🍎 Alimentação</Link>
+        </Button>
+        <Button asChild variant="outline" className="h-auto py-3 flex-col">
+          <Link to="/energy-balance">⚡ Balanço</Link>
         </Button>
         <Button asChild variant="outline" className="h-auto py-3 flex-col">
           <Link to="/fasting">🕐 Jejum</Link>
@@ -179,6 +186,9 @@ export default function Dashboard() {
         </Button>
         <Button asChild variant="outline" className="h-auto py-3 flex-col">
           <Link to="/sleep">🌙 Sono</Link>
+        </Button>
+        <Button asChild variant="outline" className="h-auto py-3 flex-col">
+          <Link to="/diary">📝 Diário</Link>
         </Button>
       </div>
     </div>
