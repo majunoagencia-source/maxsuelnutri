@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      activities: {
+        Row: {
+          activity_date: string
+          activity_type: string
+          calories_burned: number | null
+          created_at: string
+          duration_minutes: number | null
+          id: string
+          user_id: string
+        }
+        Insert: {
+          activity_date?: string
+          activity_type?: string
+          calories_burned?: number | null
+          created_at?: string
+          duration_minutes?: number | null
+          id?: string
+          user_id: string
+        }
+        Update: {
+          activity_date?: string
+          activity_type?: string
+          calories_burned?: number | null
+          created_at?: string
+          duration_minutes?: number | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       courses: {
         Row: {
           cover_position: string
@@ -56,6 +86,42 @@ export type Database = {
           position?: number
           published?: boolean
           title?: string
+        }
+        Relationships: []
+      }
+      daily_logs: {
+        Row: {
+          created_at: string
+          fasting_hours: number | null
+          id: string
+          log_date: string
+          notes: string | null
+          sleep_hours: number | null
+          user_id: string
+          water_ml: number | null
+          weight: number | null
+        }
+        Insert: {
+          created_at?: string
+          fasting_hours?: number | null
+          id?: string
+          log_date?: string
+          notes?: string | null
+          sleep_hours?: number | null
+          user_id: string
+          water_ml?: number | null
+          weight?: number | null
+        }
+        Update: {
+          created_at?: string
+          fasting_hours?: number | null
+          id?: string
+          log_date?: string
+          notes?: string | null
+          sleep_hours?: number | null
+          user_id?: string
+          water_ml?: number | null
+          weight?: number | null
         }
         Relationships: []
       }
@@ -266,27 +332,78 @@ export type Database = {
           },
         ]
       }
+      meals: {
+        Row: {
+          calories: number | null
+          created_at: string
+          description: string | null
+          id: string
+          meal_date: string
+          meal_type: string
+          user_id: string
+        }
+        Insert: {
+          calories?: number | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          meal_date?: string
+          meal_type?: string
+          user_id: string
+        }
+        Update: {
+          calories?: number | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          meal_date?: string
+          meal_type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           active: boolean
+          activity_level: string | null
+          age: number | null
           avatar_url: string | null
           created_at: string
+          current_weight: number | null
+          goal_weight: number | null
+          height_cm: number | null
           id: string
+          main_goal: string | null
           name: string
+          sex: string | null
         }
         Insert: {
           active?: boolean
+          activity_level?: string | null
+          age?: number | null
           avatar_url?: string | null
           created_at?: string
+          current_weight?: number | null
+          goal_weight?: number | null
+          height_cm?: number | null
           id: string
+          main_goal?: string | null
           name?: string
+          sex?: string | null
         }
         Update: {
           active?: boolean
+          activity_level?: string | null
+          age?: number | null
           avatar_url?: string | null
           created_at?: string
+          current_weight?: number | null
+          goal_weight?: number | null
+          height_cm?: number | null
           id?: string
+          main_goal?: string | null
           name?: string
+          sex?: string | null
         }
         Relationships: []
       }
