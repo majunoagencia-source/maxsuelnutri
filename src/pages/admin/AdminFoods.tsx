@@ -101,7 +101,7 @@ export default function AdminFoods() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">🍎 Gestão de Alimentos</h1>
-        <Button onClick={resetForm.bind(null) || (() => { resetForm(); setShowForm(true); })}>
+        <Button onClick={() => { setEditing(null); setForm({ name: "", category: "outros", calories_per_100g: 0, protein_per_100g: 0, carbs_per_100g: 0, fat_per_100g: 0, fiber_per_100g: 0, base_portion_g: 100, processing_level: "natural", glycemic_impact: "low", tags: [] }); setTagsInput(""); setShowForm(true); }}>
           <Plus className="h-4 w-4 mr-1" /> Novo Alimento
         </Button>
       </div>
