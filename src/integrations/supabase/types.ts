@@ -44,6 +44,42 @@ export type Database = {
         }
         Relationships: []
       }
+      body_measurements: {
+        Row: {
+          arm_cm: number | null
+          chest_cm: number | null
+          created_at: string
+          hip_cm: number | null
+          id: string
+          measurement_date: string
+          thigh_cm: number | null
+          user_id: string
+          waist_cm: number | null
+        }
+        Insert: {
+          arm_cm?: number | null
+          chest_cm?: number | null
+          created_at?: string
+          hip_cm?: number | null
+          id?: string
+          measurement_date?: string
+          thigh_cm?: number | null
+          user_id: string
+          waist_cm?: number | null
+        }
+        Update: {
+          arm_cm?: number | null
+          chest_cm?: number | null
+          created_at?: string
+          hip_cm?: number | null
+          id?: string
+          measurement_date?: string
+          thigh_cm?: number | null
+          user_id?: string
+          waist_cm?: number | null
+        }
+        Relationships: []
+      }
       courses: {
         Row: {
           cover_position: string
@@ -467,6 +503,39 @@ export type Database = {
           main_goal?: string | null
           name?: string
           sex?: string | null
+        }
+        Relationships: []
+      }
+      progress_photos: {
+        Row: {
+          created_at: string
+          id: string
+          notes: string | null
+          photo_date: string
+          photo_type: string
+          photo_url: string
+          user_id: string
+          weight_at_time: number | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          photo_date?: string
+          photo_type?: string
+          photo_url: string
+          user_id: string
+          weight_at_time?: number | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          photo_date?: string
+          photo_type?: string
+          photo_url?: string
+          user_id?: string
+          weight_at_time?: number | null
         }
         Relationships: []
       }
