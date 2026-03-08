@@ -2,3 +2,6 @@ project_id = "nngqerdtzkzqmqsvrntt"
 
 [functions.admin-ai-assistant]
 verify_jwt = false
+
+[functions.cleanup-old-posts]
+verify_jwt = false
