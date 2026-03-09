@@ -77,6 +77,14 @@ export default function Profile() {
 
   const handleSave = async () => {
     if (!user) return;
+
+    // Validate height is in cm
+    const heightVal = form.height_cm ? parseInt(form.height_cm) : null;
+    if (heightVal !== null && (heightVal < 50 || heightVal > 250)) {
+      toast({ title: "Altura inválida", description: "Informe a altura em centímetros (ex: 173)", variant: "destructive" });
+      return;
+    }
+
     setSaving(true);
     const { error } = await supabase
       .from("profiles")
@@ -84,7 +92,7 @@ export default function Profile() {
         name: form.name,
         age: form.age ? parseInt(form.age) : null,
         sex: form.sex,
-        height_cm: form.height_cm ? parseFloat(form.height_cm) : null,
+        height_cm: heightVal,
         current_weight: form.current_weight ? parseFloat(form.current_weight) : null,
         goal_weight: form.goal_weight ? parseFloat(form.goal_weight) : null,
         activity_level: form.activity_level,
