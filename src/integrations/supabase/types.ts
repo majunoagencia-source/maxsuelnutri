@@ -450,6 +450,63 @@ export type Database = {
         }
         Relationships: []
       }
+      food_requests: {
+        Row: {
+          admin_notes: string | null
+          ai_calories_per_100g: number | null
+          ai_carbs_per_100g: number | null
+          ai_category: string | null
+          ai_fat_per_100g: number | null
+          ai_fiber_per_100g: number | null
+          ai_glycemic_impact: string | null
+          ai_processing_level: string | null
+          ai_protein_per_100g: number | null
+          created_at: string
+          food_name: string
+          id: string
+          preparation: string | null
+          reviewed_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          ai_calories_per_100g?: number | null
+          ai_carbs_per_100g?: number | null
+          ai_category?: string | null
+          ai_fat_per_100g?: number | null
+          ai_fiber_per_100g?: number | null
+          ai_glycemic_impact?: string | null
+          ai_processing_level?: string | null
+          ai_protein_per_100g?: number | null
+          created_at?: string
+          food_name: string
+          id?: string
+          preparation?: string | null
+          reviewed_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          ai_calories_per_100g?: number | null
+          ai_carbs_per_100g?: number | null
+          ai_category?: string | null
+          ai_fat_per_100g?: number | null
+          ai_fiber_per_100g?: number | null
+          ai_glycemic_impact?: string | null
+          ai_processing_level?: string | null
+          ai_protein_per_100g?: number | null
+          created_at?: string
+          food_name?: string
+          id?: string
+          preparation?: string | null
+          reviewed_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       foods: {
         Row: {
           base_portion_g: number
@@ -806,6 +863,7 @@ export type Database = {
           activity_level: string | null
           age: number | null
           avatar_url: string | null
+          can_add_foods: boolean
           community_visibility: string
           created_at: string
           current_weight: number | null
@@ -822,6 +880,7 @@ export type Database = {
           activity_level?: string | null
           age?: number | null
           avatar_url?: string | null
+          can_add_foods?: boolean
           community_visibility?: string
           created_at?: string
           current_weight?: number | null
@@ -838,6 +897,7 @@ export type Database = {
           activity_level?: string | null
           age?: number | null
           avatar_url?: string | null
+          can_add_foods?: boolean
           community_visibility?: string
           created_at?: string
           current_weight?: number | null

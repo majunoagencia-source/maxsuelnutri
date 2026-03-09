@@ -35,6 +35,7 @@ import AdminReports from "./pages/admin/AdminReports";
 import AdminAnnouncements from "./pages/admin/AdminAnnouncements";
 import AdminLogs from "./pages/admin/AdminLogs";
 import AdminSettings from "./pages/admin/AdminSettings";
+import AdminFoodRequests from "./pages/admin/AdminFoodRequests";
 import NotFound from "./pages/NotFound";
 import Install from "./pages/Install";
 
@@ -81,6 +82,7 @@ const App = () => (
             <Route path="/admin/announcements" element={<ProtectedRoute adminOnly><AdminLayout><AdminAnnouncements /></AdminLayout></ProtectedRoute>} />
             <Route path="/admin/logs" element={<ProtectedRoute adminOnly><AdminLayout><AdminLogs /></AdminLayout></ProtectedRoute>} />
             <Route path="/admin/settings" element={<ProtectedRoute adminOnly><AdminLayout><AdminSettings /></AdminLayout></ProtectedRoute>} />
+            <Route path="/admin/food-requests" element={<ProtectedRoute adminOnly><AdminLayout><AdminFoodRequests /></AdminLayout></ProtectedRoute>} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>

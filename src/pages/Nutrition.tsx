@@ -16,6 +16,8 @@ import { MacroBarChart } from "@/components/charts/MacroBarChart";
 import { CalorieGauge } from "@/components/charts/CalorieGauge";
 import { ShareToFeedButton } from "@/components/ShareToFeedButton";
 import { calculateBMR, calculateTDEE, calculateCalorieGoal } from "@/lib/calculations";
+import { FoodRequestForm } from "@/components/FoodRequestForm";
+import { MyFoodRequests } from "@/components/MyFoodRequests";
 
 const mealTypeLabels: Record<string, string> = {
   breakfast: "☕ Café da manhã", lunch: "🍛 Almoço", dinner: "🍽️ Jantar", snack: "🍎 Lanche",
@@ -74,6 +76,7 @@ const newIngredient = (): IngredientEntry => ({
 });
 
 export default function Nutrition() {
+  const [foodRequestKey, setFoodRequestKey] = useState(0);
   const { user } = useAuth();
   const { toast } = useToast();
   const today = new Date().toISOString().split("T")[0];
@@ -534,6 +537,10 @@ export default function Nutrition() {
       {meals.length === 0 && (
         <p className="text-center text-sm text-muted-foreground">Nenhuma refeição registrada hoje.</p>
       )}
+
+      {/* Food request with AI */}
+      <FoodRequestForm onRequestSent={() => setFoodRequestKey(k => k + 1)} />
+      <MyFoodRequests refreshKey={foodRequestKey} />
     </div>
   );
 }
