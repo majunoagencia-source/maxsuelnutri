@@ -1,0 +1,97 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  try {
+    const { food_name, preparation } = await req.json();
+    if (!food_name) {
+      return new Response(JSON.stringify({ error: "food_name is required" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
+
+    const prompt = `Analise o alimento "${food_name}"${preparation ? ` (preparo: ${preparation})` : ""} e forneça os dados nutricionais por 100g.`;
+
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-3-flash-preview",
+        messages: [
+          {
+            role: "system",
+            content: `Você é um nutricionista especialista em composição de alimentos brasileiros. Quando solicitado, forneça dados nutricionais precisos por 100g do alimento. Use a tabela TACO/IBGE como referência. Retorne APENAS o JSON solicitado via tool call.`
+          },
+          { role: "user", content: prompt }
+        ],
+        tools: [{
+          type: "function",
+          function: {
+            name: "food_nutrition",
+            description: "Retorna dados nutricionais do alimento por 100g",
+            parameters: {
+              type: "object",
+              properties: {
+                calories_per_100g: { type: "number", description: "Calorias por 100g" },
+                protein_per_100g: { type: "number", description: "Proteínas em gramas por 100g" },
+                carbs_per_100g: { type: "number", description: "Carboidratos em gramas por 100g" },
+                fat_per_100g: { type: "number", description: "Gorduras em gramas por 100g" },
+                fiber_per_100g: { type: "number", description: "Fibras em gramas por 100g" },
+                category: { type: "string", enum: ["cereais", "proteínas", "frutas", "legumes", "verduras", "laticínios", "gorduras", "bebidas", "doces", "industrializados", "outros"] },
+                processing_level: { type: "string", enum: ["natural", "minimamente_processado", "processado", "ultraprocessado"] },
+                glycemic_impact: { type: "string", enum: ["low", "medium", "high"] },
+                canonical_name: { type: "string", description: "Nome padronizado do alimento incluindo preparo, ex: 'Mandioca frita'" }
+              },
+              required: ["calories_per_100g", "protein_per_100g", "carbs_per_100g", "fat_per_100g", "fiber_per_100g", "category", "processing_level", "glycemic_impact", "canonical_name"],
+              additionalProperties: false
+            }
+          }
+        }],
+        tool_choice: { type: "function", function: { name: "food_nutrition" } },
+      }),
+    });
+
+    if (!response.ok) {
+      if (response.status === 429) {
+        return new Response(JSON.stringify({ error: "Limite de requisições excedido. Tente novamente em alguns segundos." }), {
+          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (response.status === 402) {
+        return new Response(JSON.stringify({ error: "Créditos de IA esgotados." }), {
+          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const t = await response.text();
+      console.error("AI error:", response.status, t);
+      throw new Error("AI gateway error");
+    }
+
+    const data = await response.json();
+    const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
+    if (!toolCall) throw new Error("No tool call in response");
+
+    const nutrition = JSON.parse(toolCall.function.arguments);
+
+    return new Response(JSON.stringify(nutrition), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (e) {
+    console.error("analyze-food error:", e);
+    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
+      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});
