@@ -36,6 +36,7 @@ import AdminAnnouncements from "./pages/admin/AdminAnnouncements";
 import AdminLogs from "./pages/admin/AdminLogs";
 import AdminSettings from "./pages/admin/AdminSettings";
 import NotFound from "./pages/NotFound";
+import Install from "./pages/Install";
 
 const queryClient = new QueryClient();
 
