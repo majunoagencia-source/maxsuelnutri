@@ -13,7 +13,7 @@ const distPath = path.join(__dirname, 'dist');
 if (!fs.existsSync(distPath)) {
   console.log('dist/ not found, running build...');
   try {
-    execSync('npx vite build', { stdio: 'inherit', cwd: __dirname });
+    execSync('./node_modules/.bin/vite build', { stdio: 'inherit', cwd: __dirname });
     console.log('Build completed successfully!');
   } catch (err) {
     console.error('Build failed:', err.message);
