@@ -75,7 +75,7 @@ const newIngredient = (): IngredientEntry => ({
   unit: "porção",
 });
 
-export default function Nutrition() {
+const [foodRequestKey, setFoodRequestKey] = useState(0);
   const { user } = useAuth();
   const { toast } = useToast();
   const today = new Date().toISOString().split("T")[0];
