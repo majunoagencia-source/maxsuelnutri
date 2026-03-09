@@ -77,6 +77,14 @@ export default function Profile() {
 
   const handleSave = async () => {
     if (!user) return;
+
+    // Validate height is in cm
+    const heightVal = form.height_cm ? parseInt(form.height_cm) : null;
+    if (heightVal !== null && (heightVal < 50 || heightVal > 250)) {
+      toast({ title: "Altura inválida", description: "Informe a altura em centímetros (ex: 173)", variant: "destructive" });
+      return;
+    }
+
     setSaving(true);
     const { error } = await supabase
       .from("profiles")
@@ -84,7 +92,7 @@ export default function Profile() {
         name: form.name,
         age: form.age ? parseInt(form.age) : null,
         sex: form.sex,
-        height_cm: form.height_cm ? parseFloat(form.height_cm) : null,
+        height_cm: heightVal,
         current_weight: form.current_weight ? parseFloat(form.current_weight) : null,
         goal_weight: form.goal_weight ? parseFloat(form.goal_weight) : null,
         activity_level: form.activity_level,
@@ -168,7 +176,23 @@ export default function Profile() {
           <div className="grid grid-cols-3 gap-4">
             <div>
               <label className="text-sm font-medium">Altura (cm)</label>
-              <Input type="number" value={form.height_cm} onChange={(e) => setForm({ ...form, height_cm: e.target.value })} />
+              <Input
+                type="number"
+                min="100"
+                max="250"
+                step="1"
+                placeholder="Ex: 173"
+                value={form.height_cm}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/[.,]/g, "");
+                  if (val === "" || (Number(val) >= 0 && Number(val) <= 250)) {
+                    setForm({ ...form, height_cm: val });
+                  }
+                }}
+              />
+              {form.height_cm && Number(form.height_cm) > 0 && Number(form.height_cm) < 100 && (
+                <p className="text-xs text-destructive mt-1">Use centímetros (ex: 173), não metros</p>
+              )}
             </div>
             <div>
               <label className="text-sm font-medium">Peso Atual (kg)</label>
