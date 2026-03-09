@@ -24,7 +24,7 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-background flex flex-col">
       {/* Desktop header */}
       <header className="hidden md:flex items-center justify-between border-b bg-card px-6 py-3">
-        <h1 className="text-xl font-bold text-primary">🌿 VidaFit</h1>
+        <h1 className="text-xl font-bold text-primary">🌿 Elo Nutri</h1>
         <nav className="flex gap-1">
           {allItems.map((item) => {
             const active = location.pathname === item.to;
