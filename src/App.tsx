@@ -82,6 +82,7 @@ const App = () => (
             <Route path="/admin/announcements" element={<ProtectedRoute adminOnly><AdminLayout><AdminAnnouncements /></AdminLayout></ProtectedRoute>} />
             <Route path="/admin/logs" element={<ProtectedRoute adminOnly><AdminLayout><AdminLogs /></AdminLayout></ProtectedRoute>} />
             <Route path="/admin/settings" element={<ProtectedRoute adminOnly><AdminLayout><AdminSettings /></AdminLayout></ProtectedRoute>} />
+            <Route path="/admin/food-requests" element={<ProtectedRoute adminOnly><AdminLayout><AdminFoodRequests /></AdminLayout></ProtectedRoute>} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>
