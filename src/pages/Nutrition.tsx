@@ -536,6 +536,10 @@ const [foodRequestKey, setFoodRequestKey] = useState(0);
       {meals.length === 0 && (
         <p className="text-center text-sm text-muted-foreground">Nenhuma refeição registrada hoje.</p>
       )}
+
+      {/* Food request with AI */}
+      <FoodRequestForm onRequestSent={() => setFoodRequestKey(k => k + 1)} />
+      <MyFoodRequests refreshKey={foodRequestKey} />
     </div>
   );
 }
