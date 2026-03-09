@@ -121,9 +121,6 @@ export default function Auth() {
                 provider: "google",
                 options: {
                   redirectTo: window.location.origin,
-                  queryParams: {
-                    prompt: "select_account",
-                  },
                 },
               });
               if (error) toast({ title: "Erro", description: error.message, variant: "destructive" });
