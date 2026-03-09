@@ -194,6 +194,9 @@ export default function Dashboard() {
         <Button asChild variant="outline" className="h-auto py-3 flex-col">
           <Link to="/diary">📝 Diário</Link>
         </Button>
+        <Button asChild variant="outline" className="h-auto py-3 flex-col">
+          <Link to="/courses">📚 Aulas</Link>
+        </Button>
       </div>
     </div>
   );
