@@ -35,6 +35,7 @@ import AdminReports from "./pages/admin/AdminReports";
 import AdminAnnouncements from "./pages/admin/AdminAnnouncements";
 import AdminLogs from "./pages/admin/AdminLogs";
 import AdminSettings from "./pages/admin/AdminSettings";
+import AdminFoodRequests from "./pages/admin/AdminFoodRequests";
 import NotFound from "./pages/NotFound";
 import Install from "./pages/Install";
 
