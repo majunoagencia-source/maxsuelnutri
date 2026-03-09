@@ -218,27 +218,51 @@ export default function AdminCourses() {
           </Dialog>
 
           <div className="space-y-2">
-            {lessons.map((l) => (
-              <Card key={l.id}>
-                <CardContent className="flex items-center justify-between p-3">
-                  <div className="flex items-center gap-3">
-                    <Video className="h-4 w-4 text-muted-foreground" />
-                    <div>
-                      <p className="text-sm font-medium">{l.title}</p>
-                      <p className="text-xs text-muted-foreground">{l.is_preview ? "🔓 Preview" : "🔒 Membros"}</p>
+            {lessons.map((l) => {
+              const lMats = materials.filter(m => m.lesson_id === l.id);
+              return (
+                <Card key={l.id}>
+                  <CardContent className="p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <Video className="h-4 w-4 text-muted-foreground" />
+                        <div>
+                          <p className="text-sm font-medium">{l.title}</p>
+                          <p className="text-xs text-muted-foreground">{l.is_preview ? "🔓 Preview" : "🔒 Membros"}</p>
+                        </div>
+                      </div>
+                      <div className="flex gap-1">
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setEditLesson(l); setLessonForm({ title: l.title, description: l.description || "", video_url: l.video_url, video_provider: l.video_provider, is_preview: l.is_preview, thumbnail_url: l.thumbnail_url || "" }); setShowLessonForm(true); }}>
+                          <Edit className="h-3.5 w-3.5" />
+                        </Button>
+                        <label className="cursor-pointer">
+                          <input type="file" className="hidden" onChange={(e) => { if (e.target.files?.[0]) uploadMaterial(l.id, e.target.files[0]); }} />
+                          <div className="inline-flex items-center justify-center h-8 w-8 rounded-md hover:bg-secondary transition-colors">
+                            <Upload className="h-3.5 w-3.5" />
+                          </div>
+                        </label>
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => deleteLesson(l.id)}>
+                          <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex gap-1">
-                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setEditLesson(l); setLessonForm({ title: l.title, description: l.description || "", video_url: l.video_url, video_provider: l.video_provider, is_preview: l.is_preview, thumbnail_url: l.thumbnail_url || "" }); setShowLessonForm(true); }}>
-                      <Edit className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => deleteLesson(l.id)}>
-                      <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                    {lMats.length > 0 && (
+                      <div className="ml-7 space-y-1">
+                        {lMats.map(m => (
+                          <div key={m.id} className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <FileText className="h-3 w-3" />
+                            <span className="flex-1 truncate">{m.file_name}</span>
+                            <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => deleteMaterial(m.id)}>
+                              <X className="h-3 w-3 text-destructive" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })}
             {lessons.length === 0 && <p className="text-center text-sm text-muted-foreground py-4">Nenhuma aula cadastrada</p>}
           </div>
         </div>
