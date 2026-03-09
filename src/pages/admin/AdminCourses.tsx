@@ -63,8 +63,40 @@ export default function AdminCourses() {
   };
 
   const loadLessons = async (courseId: string) => {
-    const { data } = await supabase.from("lessons").select("*").eq("course_id", courseId).order("position");
-    if (data) setLessons(data);
+    const [lessonsRes, matsRes] = await Promise.all([
+      supabase.from("lessons").select("*").eq("course_id", courseId).order("position"),
+      supabase.from("lesson_materials").select("*"),
+    ]);
+    if (lessonsRes.data) setLessons(lessonsRes.data);
+    if (matsRes.data) setMaterials(matsRes.data as Material[]);
+  };
+
+  const uploadMaterial = async (lessonId: string, file: File) => {
+    setUploading(true);
+    try {
+      const path = `${lessonId}/${Date.now()}_${file.name}`;
+      const { error: uploadErr } = await supabase.storage.from("materials").upload(path, file);
+      if (uploadErr) throw uploadErr;
+      const { data: urlData } = supabase.storage.from("materials").getPublicUrl(path);
+      await supabase.from("lesson_materials").insert({
+        lesson_id: lessonId,
+        file_name: file.name,
+        file_url: urlData.publicUrl,
+        file_size: file.size,
+      });
+      toast({ title: "Material adicionado" });
+      if (selectedCourse) loadLessons(selectedCourse);
+    } catch (err: any) {
+      toast({ title: "Erro no upload", description: err.message, variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const deleteMaterial = async (id: string) => {
+    await supabase.from("lesson_materials").delete().eq("id", id);
+    toast({ title: "Material removido" });
+    if (selectedCourse) loadLessons(selectedCourse);
   };
 
   const saveCourse = async () => {
