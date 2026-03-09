@@ -62,7 +62,7 @@ export default function Auth() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="mb-2 text-4xl">🌿</div>
-          <CardTitle className="text-2xl">VidaFit</CardTitle>
+          <CardTitle className="text-2xl">Elo Nutri</CardTitle>
           <CardDescription>
             {mode === "login" && "Entre na sua conta"}
             {mode === "signup" && "Crie sua conta gratuita"}
