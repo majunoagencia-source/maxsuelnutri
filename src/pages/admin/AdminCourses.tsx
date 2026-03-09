@@ -32,9 +32,18 @@ interface Lesson {
   thumbnail_url: string | null;
 }
 
+interface Material {
+  id: string;
+  lesson_id: string;
+  file_name: string;
+  file_url: string;
+  file_size: number | null;
+}
+
 export default function AdminCourses() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [materials, setMaterials] = useState<Material[]>([]);
   const [selectedCourse, setSelectedCourse] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [showLessonForm, setShowLessonForm] = useState(false);
@@ -42,6 +51,7 @@ export default function AdminCourses() {
   const [editLesson, setEditLesson] = useState<Lesson | null>(null);
   const [form, setForm] = useState({ title: "", description: "", published: false });
   const [lessonForm, setLessonForm] = useState({ title: "", description: "", video_url: "", video_provider: "youtube", is_preview: false, thumbnail_url: "" });
+  const [uploading, setUploading] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => { loadCourses(); }, []);
