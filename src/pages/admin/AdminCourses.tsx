@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { logAdminAction } from "@/lib/adminLogger";
-import { Plus, Edit, Trash2, Video, GripVertical } from "lucide-react";
+import { Plus, Edit, Trash2, Video, GripVertical, Upload, FileText, Download, X } from "lucide-react";
 
 interface Course {
   id: string;
