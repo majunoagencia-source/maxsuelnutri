@@ -168,7 +168,23 @@ export default function Profile() {
           <div className="grid grid-cols-3 gap-4">
             <div>
               <label className="text-sm font-medium">Altura (cm)</label>
-              <Input type="number" value={form.height_cm} onChange={(e) => setForm({ ...form, height_cm: e.target.value })} />
+              <Input
+                type="number"
+                min="100"
+                max="250"
+                step="1"
+                placeholder="Ex: 173"
+                value={form.height_cm}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/[.,]/g, "");
+                  if (val === "" || (Number(val) >= 0 && Number(val) <= 250)) {
+                    setForm({ ...form, height_cm: val });
+                  }
+                }}
+              />
+              {form.height_cm && Number(form.height_cm) > 0 && Number(form.height_cm) < 100 && (
+                <p className="text-xs text-destructive mt-1">Use centímetros (ex: 173), não metros</p>
+              )}
             </div>
             <div>
               <label className="text-sm font-medium">Peso Atual (kg)</label>
