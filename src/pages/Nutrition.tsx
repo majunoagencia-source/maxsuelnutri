@@ -73,6 +73,8 @@ const newIngredient = (): IngredientEntry => ({
   matchedFood: null,
   quantity: "1",
   unit: "porção",
+});
+
 export default function Nutrition() {
   const [foodRequestKey, setFoodRequestKey] = useState(0);
   const { user } = useAuth();
