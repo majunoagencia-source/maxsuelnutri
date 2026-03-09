@@ -16,6 +16,8 @@ import { MacroBarChart } from "@/components/charts/MacroBarChart";
 import { CalorieGauge } from "@/components/charts/CalorieGauge";
 import { ShareToFeedButton } from "@/components/ShareToFeedButton";
 import { calculateBMR, calculateTDEE, calculateCalorieGoal } from "@/lib/calculations";
+import { FoodRequestForm } from "@/components/FoodRequestForm";
+import { MyFoodRequests } from "@/components/MyFoodRequests";
 
 const mealTypeLabels: Record<string, string> = {
   breakfast: "☕ Café da manhã", lunch: "🍛 Almoço", dinner: "🍽️ Jantar", snack: "🍎 Lanche",
