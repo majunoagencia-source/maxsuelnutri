@@ -120,6 +120,24 @@ export default function RecipeDetail() {
 
   if (!recipe) return <div className="p-8 text-center text-muted-foreground">Carregando...</div>;
 
+  // Block premium recipes for visitors
+  if (recipe.is_premium && !isVip) {
+    return (
+      <div className="space-y-6">
+        <Link to="/recipes" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
+          <ArrowLeft className="h-4 w-4" /> Voltar
+        </Link>
+        <Card className="py-12 text-center">
+          <CardContent className="space-y-4">
+            <p className="text-lg font-semibold">Esta receita é exclusiva para membros VIP</p>
+            <Button onClick={() => setShowVipGate(true)}>Quero acesso VIP</Button>
+          </CardContent>
+        </Card>
+        <VipGateDialog open={showVipGate} onOpenChange={setShowVipGate} />
+      </div>
+    );
+  }
+
   const ratio = portions / recipe.servings;
 
   const getVideoEmbed = (url: string) => {
