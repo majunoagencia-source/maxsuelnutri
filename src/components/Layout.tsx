@@ -18,7 +18,6 @@ export function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { isAdmin, signOut } = useAuth();
   const { isVip } = useUserPlan();
-  const [vipDialogOpen, setVipDialogOpen] = useState(false);
 
   const handleLogout = async () => {
     await signOut();
