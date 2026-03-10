@@ -30,10 +30,15 @@
     <meta name="twitter:title" content="Elo Nutri - Saúde &amp; Bem-estar">
     <meta name="twitter:description" content="Elo Nutri - Acompanhe sua saúde, hábitos e evolução corporal. Registre alimentação, água, sono e atividades.">
     <meta name="twitter:image" content="/pwa-icon-512.png">
-    <script type="module" crossorigin src="/assets/index-D3MSnsIr.js"></script>
+    <script type="module" crossorigin src="/assets/index-Duc2CfUV.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-CpnILMam.css">
   <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script></head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="app-loader" style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:#f5faf8;">
+        <div style="width:2rem;height:2rem;border:4px solid #3a9e7e;border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;"></div>
+      </div>
+      <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+    </div>
   </body>
 </html>
