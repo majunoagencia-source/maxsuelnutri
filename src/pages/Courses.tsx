@@ -243,8 +243,9 @@ export default function Courses() {
 
       {courses.length === 0 && (
         <Card>
-          <CardContent className="py-12 text-center">
-            <p className="text-muted-foreground">Nenhum curso disponível no momento</p>
+          <CardContent className="py-12 text-center space-y-2">
+            <p className="text-lg font-semibold text-muted-foreground">⏳ Aguardando postagem...</p>
+            <p className="text-sm text-muted-foreground">Novas vídeo aulas serão publicadas até as 18h. Fique de olho!</p>
           </CardContent>
         </Card>
       )}

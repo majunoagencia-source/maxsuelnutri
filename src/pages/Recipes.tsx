@@ -165,8 +165,9 @@ export default function Recipes() {
 
       {filtered.length === 0 && (
         <Card>
-          <CardContent className="py-12 text-center">
-            <p className="text-muted-foreground">Nenhuma receita encontrada</p>
+          <CardContent className="py-12 text-center space-y-2">
+            <p className="text-lg font-semibold text-muted-foreground">⏳ Aguardando postagem...</p>
+            <p className="text-sm text-muted-foreground">Novas receitas serão publicadas até as 18h. Fique de olho!</p>
           </CardContent>
         </Card>
       )}
