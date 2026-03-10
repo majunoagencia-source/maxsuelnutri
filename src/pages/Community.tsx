@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { compressImage } from "@/lib/imageCompression";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -125,11 +126,17 @@ export default function Community() {
 
   useEffect(() => { loadFeed(); loadChallenges(); loadBadges(); }, [user]);
 
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setNewImage(file);
-    setNewImagePreview(URL.createObjectURL(file));
+    try {
+      const compressed = await compressImage(file);
+      setNewImage(compressed);
+      setNewImagePreview(URL.createObjectURL(compressed));
+    } catch {
+      setNewImage(file);
+      setNewImagePreview(URL.createObjectURL(file));
+    }
   };
 
   const sharePost = async () => {
