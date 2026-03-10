@@ -8,6 +8,7 @@ import { DailySummary } from "@/components/DailySummary";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { QuickMealForm } from "@/components/QuickMealForm";
+import { OnboardingBanner } from "@/components/OnboardingBanner";
 
 interface Profile {
   name: string;
