@@ -1,8 +1,9 @@
 import { useAuth } from "@/hooks/useAuth";
 import { useUserPlan } from "@/hooks/useUserPlan";
 import { Navigate } from "react-router-dom";
-import { useState } from "react";
-import { VipGateDialog } from "@/components/VipGateDialog";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { PendingApproval } from "@/components/PendingApproval";
 
 interface Props {
   children: React.ReactNode;
@@ -13,9 +14,37 @@ interface Props {
 export function ProtectedRoute({ children, adminOnly = false, vipOnly = false }: Props) {
   const { user, loading, isAdmin } = useAuth();
   const { isVip, loading: planLoading } = useUserPlan();
-  const [showVipDialog, setShowVipDialog] = useState(false);
+  const [isActive, setIsActive] = useState<boolean | null>(null);
+  const [checkingActive, setCheckingActive] = useState(true);
 
-  if (loading || planLoading) {
+  useEffect(() => {
+    if (!user) {
+      setCheckingActive(false);
+      return;
+    }
+
+    const checkActive = async () => {
+      // Admins are always active
+      if (isAdmin) {
+        setIsActive(true);
+        setCheckingActive(false);
+        return;
+      }
+
+      const { data } = await supabase
+        .from("profiles")
+        .select("active")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      setIsActive(data?.active ?? false);
+      setCheckingActive(false);
+    };
+
+    checkActive();
+  }, [user, isAdmin]);
+
+  if (loading || planLoading || checkingActive) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
@@ -24,9 +53,14 @@ export function ProtectedRoute({ children, adminOnly = false, vipOnly = false }:
   }
 
   if (!user) return <Navigate to="/auth" replace />;
+
+  // Show pending approval screen for inactive users (not admins)
+  if (!isActive && !isAdmin) {
+    return <PendingApproval />;
+  }
+
   if (adminOnly && !isAdmin) return <Navigate to="/" replace />;
 
-  // If route is VIP-only and user is free, redirect to courses (their home)
   if (vipOnly && !isVip) {
     return <Navigate to="/courses" replace />;
   }
