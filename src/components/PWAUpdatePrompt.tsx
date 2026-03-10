@@ -9,11 +9,20 @@ const PWAUpdatePrompt = () => {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
 
-    // Mark that we've visited before - only show updates on subsequent visits
-    const hasVisitedBefore = localStorage.getItem("elo-nutri-sw-installed");
+    const SW_VERSION_KEY = "elo-nutri-sw-version";
+    const CURRENT_VERSION = "v3";
+    const previousVersion = localStorage.getItem(SW_VERSION_KEY);
+    const isFirstVisit = !previousVersion;
+
+    // Always update to current version
+    localStorage.setItem(SW_VERSION_KEY, CURRENT_VERSION);
+
+    // If first visit ever, or same version — don't show update prompt
+    // Only show if there was a previous version AND it's different
+    const shouldShowOnUpdate = !isFirstVisit && previousVersion !== CURRENT_VERSION;
 
     const handleControllerChange = () => {
-      if (hasVisitedBefore) {
+      if (shouldShowOnUpdate) {
         setShowUpdate(true);
       }
     };
@@ -22,16 +31,23 @@ const PWAUpdatePrompt = () => {
       try {
         const reg = await navigator.serviceWorker.ready;
         setRegistration(reg);
-        
-        // Mark as installed after first SW activation
-        localStorage.setItem("elo-nutri-sw-installed", "true");
+
+        // Clean old caches from previous versions
+        if (shouldShowOnUpdate) {
+          const cacheNames = await caches.keys();
+          for (const name of cacheNames) {
+            if (name.includes("pwa-icons") && !name.includes(CURRENT_VERSION)) {
+              await caches.delete(name);
+            }
+          }
+        }
 
         reg.addEventListener("updatefound", () => {
           const newWorker = reg.installing;
           if (!newWorker) return;
 
           newWorker.addEventListener("statechange", () => {
-            if (newWorker.state === "installed" && navigator.serviceWorker.controller && hasVisitedBefore) {
+            if (newWorker.state === "installed" && navigator.serviceWorker.controller && shouldShowOnUpdate) {
               setShowUpdate(true);
             }
           });
