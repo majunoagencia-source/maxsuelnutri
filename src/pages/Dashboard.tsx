@@ -8,6 +8,7 @@ import { DailySummary } from "@/components/DailySummary";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { QuickMealForm } from "@/components/QuickMealForm";
+import { OnboardingBanner } from "@/components/OnboardingBanner";
 
 interface Profile {
   name: string;
@@ -76,9 +77,19 @@ export default function Dashboard() {
   const currentWeight = dayData.weight ?? profile?.current_weight ?? 0;
   const goalWeight = profile?.goal_weight ?? 0;
   const weightDiff = currentWeight && goalWeight ? currentWeight - goalWeight : 0;
-  const weightProgress = currentWeight && goalWeight && currentWeight > goalWeight
-    ? Math.max(0, Math.min(100, ((profile?.current_weight ?? currentWeight) - currentWeight) / ((profile?.current_weight ?? currentWeight) - goalWeight) * 100))
-    : 0;
+  const startWeight = profile?.current_weight ?? currentWeight;
+  const weightProgress = (() => {
+    if (!currentWeight || !goalWeight || !startWeight) return 0;
+    if (startWeight === goalWeight) return 100;
+    // Works for both loss (start > goal) and gain (start < goal)
+    const totalChange = Math.abs(startWeight - goalWeight);
+    const currentChange = Math.abs(startWeight - currentWeight);
+    // Only count progress in the right direction
+    const isCorrectDirection = (goalWeight < startWeight && currentWeight <= startWeight) ||
+                               (goalWeight > startWeight && currentWeight >= startWeight);
+    if (!isCorrectDirection) return 0;
+    return Math.max(0, Math.min(100, (currentChange / totalChange) * 100));
+  })();
 
   const waterGoal = 2500;
   const waterPct = Math.min(100, (dayData.water_ml / waterGoal) * 100);
@@ -106,6 +117,8 @@ export default function Dashboard() {
         <p className="text-muted-foreground">Como está seu dia hoje?</p>
       </div>
 
+      <OnboardingBanner />
+
       {/* Weight progress */}
       <Card>
         <CardHeader className="pb-2">
@@ -121,7 +134,13 @@ export default function Dashboard() {
         <CardContent>
           <Progress value={weightProgress} className="h-3" />
           <p className="mt-2 text-sm text-muted-foreground">
-            {weightDiff > 0 ? `Faltam ${weightDiff.toFixed(1)} kg para a meta` : "Configure seu perfil para ver o progresso"}
+            {weightDiff > 0
+              ? `Faltam ${weightDiff.toFixed(1)} kg para a meta`
+              : weightDiff < 0
+              ? `Faltam ${Math.abs(weightDiff).toFixed(1)} kg para a meta de ganho`
+              : currentWeight && goalWeight
+              ? "🎉 Meta atingida!"
+              : "Configure seu perfil para ver o progresso"}
           </p>
         </CardContent>
       </Card>

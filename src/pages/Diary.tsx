@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Droplets, Moon, Timer, Scale, Plus, Trash2, Search, Camera } from "lucide-react";
+import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { findFood, calculateNutrition, calculateActivityCalories, activityLabels, intensityLabels, foodDatabase, FoodItem } from "@/lib/foodDatabase";
 import { MacroPieChart } from "@/components/charts/MacroPieChart";
@@ -342,7 +343,7 @@ export default function Diary() {
                         defaultContent={`${mealLabels[m.meal_type]}: ${m.description} — ${m.calories} kcal`}
                         photoUrl={m.photo_url}
                         metadata={{ calories: m.calories, protein: m.protein, carbs: m.carbs, fat: m.fat }} size="icon" variant="ghost" />
-                      <Button size="icon" variant="ghost" onClick={() => deleteMeal(m.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                      <DeleteConfirmDialog onConfirm={() => deleteMeal(m.id)} title="Excluir refeição?" description={`Deseja excluir "${m.description}"?`} />
                     </div>
                   </div>
                   <div className="grid grid-cols-5 gap-1 text-center text-[10px] bg-muted/50 rounded-md p-1.5">
@@ -428,7 +429,7 @@ export default function Diary() {
                   defaultContent={`${activityLabels[a.activity_type] || a.activity_type} — ${a.duration_minutes} min, ${a.calories_burned} kcal queimadas 💪`}
                   size="icon" variant="ghost"
                 />
-                <Button size="icon" variant="ghost" onClick={() => deleteActivity(a.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                <DeleteConfirmDialog onConfirm={() => deleteActivity(a.id)} title="Excluir atividade?" description={`Deseja excluir "${activityLabels[a.activity_type] || a.activity_type}"?`} />
               </div>
             </div>
           ))}

@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Trash2, Apple, Beef, Wheat, Droplet, Leaf, Search, Camera, X } from "lucide-react";
+import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { foodDatabase, findFood, calculateNutrition, FoodItem } from "@/lib/foodDatabase";
 import { MacroPieChart } from "@/components/charts/MacroPieChart";
@@ -514,9 +515,11 @@ export default function Nutrition() {
                           <Badge variant="outline" className={`text-[9px] ${glyc.color}`}>IG: {glyc.label}</Badge>
                         </div>
                       </div>
-                      <Button size="icon" variant="ghost" onClick={() => deleteMeal(m.id)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
+                      <DeleteConfirmDialog
+                        onConfirm={() => deleteMeal(m.id)}
+                        title="Excluir refeição?"
+                        description={`Deseja excluir "${m.description}"? Essa ação não pode ser desfeita.`}
+                      />
                     </div>
                     <div className="grid grid-cols-5 gap-1 text-center text-[10px] bg-muted/50 rounded-md p-1.5">
                       <div><span className="font-bold">{m.calories}</span> kcal</div>

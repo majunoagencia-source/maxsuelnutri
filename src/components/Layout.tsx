@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, BookOpen, TrendingUp, User, Shield, Users, GraduationCap, LogOut } from "lucide-react";
+import { LayoutDashboard, BookOpen, TrendingUp, User, Shield, Users, GraduationCap, LogOut, Settings } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
 const navItems = [
@@ -9,6 +9,9 @@ const navItems = [
   { to: "/courses", icon: GraduationCap, label: "Aulas" },
   { to: "/community", icon: Users, label: "Comunidade" },
   { to: "/evolution", icon: TrendingUp, label: "Evolução" },
+];
+
+const desktopOnlyItems = [
   { to: "/profile", icon: User, label: "Perfil" },
 ];
 
@@ -17,9 +20,17 @@ export function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { isAdmin, signOut } = useAuth();
 
-  const allItems = isAdmin
-    ? [...navItems, { to: "/admin", icon: Shield, label: "Admin" }]
-    : navItems;
+  const desktopItems = [
+    ...navItems,
+    ...desktopOnlyItems,
+    ...(isAdmin ? [{ to: "/admin", icon: Shield, label: "Admin" }] : []),
+  ];
+
+  // Mobile: max 5 items + profile in last slot
+  const mobileItems = [
+    ...navItems.slice(0, 4),
+    { to: "/profile", icon: User, label: "Perfil" },
+  ];
 
   const handleLogout = async () => {
     await signOut();
@@ -35,7 +46,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <span className="text-xl font-bold text-primary">Elo Nutri</span>
         </Link>
         <nav className="flex gap-1 items-center">
-          {allItems.map((item) => {
+          {desktopItems.map((item) => {
             const active = location.pathname === item.to;
             return (
               <Link
@@ -52,6 +63,13 @@ export function Layout({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
+          <Link
+            to="/settings"
+            className="flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary transition-colors ml-1"
+          >
+            <Settings className="h-4 w-4" />
+            Config
+          </Link>
           <button
             onClick={handleLogout}
             className="flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 transition-colors ml-2"
@@ -67,9 +85,9 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="mx-auto max-w-2xl px-4 py-6 md:max-w-5xl">{children}</div>
       </main>
 
-      {/* Mobile bottom nav */}
+      {/* Mobile bottom nav — max 5 items */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 flex border-t bg-card pb-safe md:hidden">
-        {allItems.map((item) => {
+        {mobileItems.map((item) => {
           const active = location.pathname === item.to;
           return (
             <Link
@@ -84,13 +102,6 @@ export function Layout({ children }: { children: ReactNode }) {
             </Link>
           );
         })}
-        <button
-          onClick={handleLogout}
-          className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium text-destructive"
-        >
-          <LogOut className="h-5 w-5" />
-          Sair
-        </button>
       </nav>
     </div>
   );
