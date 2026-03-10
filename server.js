@@ -17,11 +17,35 @@ if (!fs.existsSync(distPath)) {
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.static(distPath));
+// CRITICAL: index.html must NEVER be cached by the browser.
+// This prevents the #1 cause of white screens: stale HTML referencing deleted JS bundles.
+app.get('/', sendIndex);
+app.get('/index.html', sendIndex);
 
-app.get('*', (req, res) => {
+function sendIndex(req, res) {
+  res.set({
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+    'Pragma': 'no-cache',
+    'Expires': '0',
+  });
   res.sendFile(path.join(distPath, 'index.html'));
-});
+}
+
+// Static assets (JS/CSS with content hashes) can be cached long-term
+app.use(express.static(distPath, {
+  maxAge: '1y',
+  immutable: true,
+  setHeaders(res, filePath) {
+    // But service worker and manifest must not be cached
+    const basename = path.basename(filePath);
+    if (basename === 'sw.js' || basename === 'registerSW.js' || basename === 'manifest.webmanifest') {
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+    }
+  },
+}));
+
+// SPA fallback: all other routes serve index.html (also uncached)
+app.get('*', sendIndex);
 
 app.listen(PORT, () => {
   console.log(`Elo Nutri running on port ${PORT}`);

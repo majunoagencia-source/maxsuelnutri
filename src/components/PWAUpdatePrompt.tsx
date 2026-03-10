@@ -4,76 +4,28 @@ import { RefreshCw, X } from "lucide-react";
 
 const PWAUpdatePrompt = () => {
   const [showUpdate, setShowUpdate] = useState(false);
-  const [registration, setRegistration] = useState<ServiceWorkerRegistration | null>(null);
 
   useEffect(() => {
-    if (!("serviceWorker" in navigator)) return;
-
-    const SW_VERSION_KEY = "elo-nutri-sw-version";
-    const CURRENT_VERSION = "v4";
-    const previousVersion = localStorage.getItem(SW_VERSION_KEY);
-    const isFirstVisit = !previousVersion;
-
-    // Always update to current version
-    localStorage.setItem(SW_VERSION_KEY, CURRENT_VERSION);
-
-    // If first visit ever, or same version — don't show update prompt
-    // Only show if there was a previous version AND it's different
-    const shouldShowOnUpdate = !isFirstVisit && previousVersion !== CURRENT_VERSION;
-
-    const handleControllerChange = () => {
-      if (shouldShowOnUpdate) {
-        setShowUpdate(true);
-      }
+    const handleUpdateAvailable = () => {
+      setShowUpdate(true);
     };
 
-    const checkForUpdates = async () => {
-      try {
-        const reg = await navigator.serviceWorker.ready;
-        setRegistration(reg);
-
-        // Clean old caches from previous versions
-        if (shouldShowOnUpdate) {
-          const cacheNames = await caches.keys();
-          for (const name of cacheNames) {
-            if (name.includes("pwa-icons") && !name.includes(CURRENT_VERSION)) {
-              await caches.delete(name);
-            }
-          }
-        }
-
-        reg.addEventListener("updatefound", () => {
-          const newWorker = reg.installing;
-          if (!newWorker) return;
-
-          newWorker.addEventListener("statechange", () => {
-            if (newWorker.state === "installed" && navigator.serviceWorker.controller && shouldShowOnUpdate) {
-              setShowUpdate(true);
-            }
-          });
-        });
-
-        setInterval(() => {
-          reg.update();
-        }, 30 * 60 * 1000);
-      } catch (err) {
-        console.log("SW registration error:", err);
-      }
-    };
-
-    navigator.serviceWorker.addEventListener("controllerchange", handleControllerChange);
-    checkForUpdates();
+    window.addEventListener("sw-update-available", handleUpdateAvailable);
 
     return () => {
-      navigator.serviceWorker.removeEventListener("controllerchange", handleControllerChange);
+      window.removeEventListener("sw-update-available", handleUpdateAvailable);
     };
   }, []);
 
   const handleUpdate = () => {
-    if (registration?.waiting) {
-      registration.waiting.postMessage({ type: "SKIP_WAITING" });
+    // Call the updateSW function exposed by main.tsx
+    // This tells the waiting SW to skipWaiting, then reloads the page
+    const updateSW = (window as any).__pwaUpdateSW;
+    if (typeof updateSW === "function") {
+      updateSW(true); // true = reloadPage
+    } else {
+      window.location.reload();
     }
-    window.location.reload();
   };
 
   if (!showUpdate) return null;
