@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Camera } from "lucide-react";
+import { Camera, Shield, Settings, LogOut } from "lucide-react";
 import { calculateBMI, getBMICategory, calculateBMR, calculateTDEE, calculateCalorieGoal, goalLabels, activityLabels } from "@/lib/calculations";
+import { Link, useNavigate } from "react-router-dom";
 
 export default function Profile() {
   const { user } = useAuth();
