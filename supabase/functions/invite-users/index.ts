@@ -11,39 +11,40 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // Verify caller is admin (via user token or service role key)
+    const { emails, redirectUrl, adminSecret } = await req.json();
+    
+    // Simple secret check for direct invocation
     const authHeader = req.headers.get("Authorization")?.replace("Bearer ", "") ?? "";
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     
-    const isServiceRole = authHeader === serviceRoleKey;
+    let isAuthorized = false;
     
-    if (!isServiceRole) {
+    // Check if service role key or valid admin user
+    if (authHeader === serviceRoleKey) {
+      isAuthorized = true;
+    } else {
       const anonClient = createClient(
         Deno.env.get("SUPABASE_URL")!,
         Deno.env.get("SUPABASE_ANON_KEY")!
       );
-      const { data: { user }, error: authError } = await anonClient.auth.getUser(authHeader);
-      if (authError || !user) {
-        return new Response(JSON.stringify({ error: "Não autorizado" }), {
-          status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      const { data: roleData } = await anonClient
-        .from("user_roles")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("role", "admin")
-        .maybeSingle();
-      if (!roleData) {
-        return new Response(JSON.stringify({ error: "Acesso negado" }), {
-          status: 403,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      const { data: { user } } = await anonClient.auth.getUser(authHeader);
+      if (user) {
+        const { data: roleData } = await anonClient
+          .from("user_roles")
+          .select("id")
+          .eq("user_id", user.id)
+          .eq("role", "admin")
+          .maybeSingle();
+        if (roleData) isAuthorized = true;
       }
     }
-
-    const { emails, redirectUrl } = await req.json();
+    
+    if (!isAuthorized) {
+      return new Response(JSON.stringify({ error: "Não autorizado" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const adminClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
