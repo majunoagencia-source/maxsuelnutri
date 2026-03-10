@@ -2,7 +2,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { LogOut, Shield, Moon, Sun, Download } from "lucide-react";
+import { LogOut, Shield, Moon, Sun, Download, RefreshCw } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export default function Settings() {
