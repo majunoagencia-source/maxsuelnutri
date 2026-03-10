@@ -343,7 +343,7 @@ export default function Diary() {
                         defaultContent={`${mealLabels[m.meal_type]}: ${m.description} — ${m.calories} kcal`}
                         photoUrl={m.photo_url}
                         metadata={{ calories: m.calories, protein: m.protein, carbs: m.carbs, fat: m.fat }} size="icon" variant="ghost" />
-                      <Button size="icon" variant="ghost" onClick={() => deleteMeal(m.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                      <DeleteConfirmDialog onConfirm={() => deleteMeal(m.id)} title="Excluir refeição?" description={`Deseja excluir "${m.description}"?`} />
                     </div>
                   </div>
                   <div className="grid grid-cols-5 gap-1 text-center text-[10px] bg-muted/50 rounded-md p-1.5">
