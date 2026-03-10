@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Droplets, Moon, Timer, Flame, Dumbbell, TrendingDown, Play, Zap } from "lucide-react";
+import { Droplets, Moon, Timer, Flame, Dumbbell, TrendingDown, Play, Zap, RefreshCw } from "lucide-react";
 import { DailySummary } from "@/components/DailySummary";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
