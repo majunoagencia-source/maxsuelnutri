@@ -9,8 +9,14 @@ const PWAUpdatePrompt = () => {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
 
+    // Track if there was already a controller when page loaded
+    const hadController = !!navigator.serviceWorker.controller;
+
     const handleControllerChange = () => {
-      setShowUpdate(true);
+      // Only show update if there was already a controller (i.e. not first install)
+      if (hadController) {
+        setShowUpdate(true);
+      }
     };
 
     const checkForUpdates = async () => {
@@ -29,7 +35,6 @@ const PWAUpdatePrompt = () => {
           });
         });
 
-        // Also check periodically (every 30 min)
         setInterval(() => {
           reg.update();
         }, 30 * 60 * 1000);
