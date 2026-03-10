@@ -26,7 +26,9 @@ interface Comment { id: string; user_id: string; content: string; created_at: st
 export default function RecipeDetail() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
-  const [recipe, setRecipe] = useState<Recipe | null>(null);
+  const { isVip } = useUserPlan();
+  const [recipe, setRecipe] = useState<(Recipe & { is_premium?: boolean }) | null>(null);
+  const [showVipGate, setShowVipGate] = useState(false);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [steps, setSteps] = useState<Step[]>([]);
   const [portions, setPortions] = useState(1);
