@@ -31,8 +31,8 @@ export function Layout({ children }: { children: ReactNode }) {
   // Desktop items
   const desktopItems = [
     ...allNavItems,
-    { to: "/profile", icon: User, label: "Perfil", vipOnly: true },
-    ...(isAdmin ? [{ to: "/admin", icon: Shield, label: "Admin", vipOnly: false }] : []),
+    { to: "/profile", icon: User, label: "Perfil" },
+    ...(isAdmin ? [{ to: "/admin", icon: Shield, label: "Admin" }] : []),
   ];
 
   // Mobile: 5 slots
@@ -41,15 +41,8 @@ export function Layout({ children }: { children: ReactNode }) {
     allNavItems[1], // Aulas
     allNavItems[2], // Receitas
     allNavItems[4], // Comunidade
-    { to: "/profile", icon: User, label: "Perfil", vipOnly: true },
+    { to: "/profile", icon: User, label: "Perfil" },
   ];
-
-  const handleNavClick = (e: React.MouseEvent, item: { to: string; vipOnly: boolean }) => {
-    if (item.vipOnly && !isVip) {
-      e.preventDefault();
-      setVipDialogOpen(true);
-    }
-  };
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
