@@ -45,6 +45,31 @@ export default function Settings() {
               Instalar aplicativo
             </Link>
           </Button>
+          <Button
+            variant="outline"
+            className="w-full justify-start gap-2"
+            onClick={async () => {
+              try {
+                // Clear all caches
+                const names = await caches.keys();
+                await Promise.all(names.map(n => caches.delete(n)));
+                // Unregister and re-register service workers
+                if ("serviceWorker" in navigator) {
+                  const regs = await navigator.serviceWorker.getRegistrations();
+                  for (const reg of regs) {
+                    if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+                    await reg.update().catch(() => {});
+                  }
+                }
+                window.location.reload();
+              } catch {
+                window.location.reload();
+              }
+            }}
+          >
+            <RefreshCw className="h-4 w-4" />
+            Atualizar app
+          </Button>
         </CardContent>
       </Card>
 
