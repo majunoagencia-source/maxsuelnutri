@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, X, Search } from "lucide-react";
+import { Plus, X, Search, Camera, Share2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { foodDatabase, findFood, calculateNutrition, FoodItem } from "@/lib/foodDatabase";
 import { MacroPieChart } from "@/components/charts/MacroPieChart";
 import { MacroBarChart } from "@/components/charts/MacroBarChart";
+import { ShareToFeedButton } from "@/components/ShareToFeedButton";
+import { compressImage } from "@/lib/imageCompression";
 
 const mealTypeLabels: Record<string, string> = {
   breakfast: "☕ Café da manhã", lunch: "🍛 Almoço", dinner: "🍽️ Jantar", snack: "🍎 Lanche",
@@ -41,7 +43,13 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<FoodItem[]>([]);
   const [summaryOpen, setSummaryOpen] = useState(false);
-  const [lastSummary, setLastSummary] = useState<{ calories: number; protein: number; carbs: number; fat: number; fiber: number; items: string[] } | null>(null);
+  const [lastSummary, setLastSummary] = useState<{ calories: number; protein: number; carbs: number; fat: number; fiber: number; items: string[]; photoUrl: string | null } | null>(null);
+
+  // Photo state
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const photoRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const active = ingredients.find(i => i.id === activeId);
@@ -68,8 +76,22 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
 
   const hasValid = ingredients.some(i => i.name.trim().length > 0);
 
+  const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImage(file);
+      setPhotoFile(compressed);
+      setPhotoPreview(URL.createObjectURL(compressed));
+    } catch {
+      setPhotoFile(file);
+      setPhotoPreview(URL.createObjectURL(file));
+    }
+  };
+
   const handleSave = async () => {
     if (!user || !hasValid) return;
+    setUploading(true);
     const items: string[] = [];
     let totalCal = 0, totalP = 0, totalC = 0, totalF = 0, totalFi = 0;
     const qtyParts: string[] = [];
@@ -85,19 +107,36 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
         qtyParts.push(`${ing.name}: ${qty} ${ing.unit}`);
       }
     }
+
+    // Upload photo if selected
+    let photoUrl: string | null = null;
+    if (photoFile) {
+      const ext = photoFile.name.split(".").pop() || "webp";
+      const path = `${user.id}/meal-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("meal-photos").upload(path, photoFile);
+      if (!upErr) {
+        const { data: urlData } = supabase.storage.from("meal-photos").getPublicUrl(path);
+        photoUrl = urlData.publicUrl;
+      }
+    }
+
     const { error } = await supabase.from("meals").insert({
       user_id: user.id, meal_date: today, meal_type: mealType,
       description: items.join(", "), quantity: qtyParts.join(" | "),
       meal_time: mealTime, calories: totalCal, protein: totalP,
       carbs: totalC, fat: totalF, fiber: totalFi,
       processing_level: "natural", glycemic_impact: "low",
+      photo_url: photoUrl,
     });
+    setUploading(false);
     if (error) {
       toast({ title: "Erro", description: error.message, variant: "destructive" });
     } else {
-      setLastSummary({ calories: totalCal, protein: totalP, carbs: totalC, fat: totalF, fiber: totalFi, items });
+      setLastSummary({ calories: totalCal, protein: totalP, carbs: totalC, fat: totalF, fiber: totalFi, items, photoUrl });
       setSummaryOpen(true);
       setIngredients([newIng()]);
+      setPhotoFile(null);
+      setPhotoPreview(null);
       onMealAdded?.();
     }
   };
@@ -167,6 +206,22 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
             <Plus className="h-3 w-3" /> Ingrediente
           </Button>
 
+          {/* Photo section */}
+          {photoPreview ? (
+            <div className="relative rounded-lg overflow-hidden bg-muted/30">
+              <img src={photoPreview} alt="Foto da refeição" className="w-full max-h-48 object-contain mx-auto" />
+              <Button size="icon" variant="destructive" className="absolute top-1 right-1 h-6 w-6"
+                onClick={() => { setPhotoFile(null); setPhotoPreview(null); }}>
+                <X className="h-3 w-3" />
+              </Button>
+            </div>
+          ) : (
+            <Button type="button" variant="outline" size="sm" onClick={() => photoRef.current?.click()} className="w-full gap-1.5 text-xs">
+              <Camera className="h-3.5 w-3.5" /> Adicionar foto da refeição
+            </Button>
+          )}
+          <input ref={photoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoSelect} />
+
           {totals.calories > 0 && (
             <div className="bg-primary/5 border border-primary/20 rounded-lg p-2 text-center">
               <span className="text-xs text-muted-foreground">Total: </span>
@@ -174,8 +229,8 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
             </div>
           )}
 
-          <Button onClick={handleSave} className="w-full" size="sm" disabled={!hasValid}>
-            <Plus className="h-3.5 w-3.5 mr-1" /> Registrar
+          <Button onClick={handleSave} className="w-full" size="sm" disabled={!hasValid || uploading}>
+            <Plus className="h-3.5 w-3.5 mr-1" /> {uploading ? "Salvando..." : "Registrar"}
           </Button>
         </CardContent>
       </Card>
@@ -186,6 +241,11 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
           {lastSummary && (
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">{mealTypeLabels[mealType]}: <span className="font-medium text-foreground">{lastSummary.items.join(", ")}</span></p>
+
+              {lastSummary.photoUrl && (
+                <img src={lastSummary.photoUrl} alt="Refeição" className="w-full max-h-40 object-contain rounded-lg bg-muted/30" />
+              )}
+
               <div className="grid grid-cols-5 gap-1 text-center">
                 {[
                   { label: "Cal", value: lastSummary.calories, unit: "kcal" },
@@ -202,6 +262,17 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
               </div>
               <MacroPieChart protein={lastSummary.protein} carbs={lastSummary.carbs} fat={lastSummary.fat} size={100} />
               <MacroBarChart protein={lastSummary.protein} carbs={lastSummary.carbs} fat={lastSummary.fat} fiber={lastSummary.fiber} calories={lastSummary.calories} />
+
+              {/* Share to community */}
+              <ShareToFeedButton
+                activityType="meal"
+                defaultContent={`${mealTypeLabels[mealType]}: ${lastSummary.items.join(", ")} 🔥 ${lastSummary.calories} kcal`}
+                metadata={{ calories: lastSummary.calories, protein: lastSummary.protein, carbs: lastSummary.carbs, fat: lastSummary.fat }}
+                photoUrl={lastSummary.photoUrl}
+                variant="outline"
+                size="default"
+              />
+
               <Button variant="outline" className="w-full" onClick={() => setSummaryOpen(false)}>Fechar</Button>
             </div>
           )}

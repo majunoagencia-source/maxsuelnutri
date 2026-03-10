@@ -126,11 +126,17 @@ export default function Community() {
 
   useEffect(() => { loadFeed(); loadChallenges(); loadBadges(); }, [user]);
 
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setNewImage(file);
-    setNewImagePreview(URL.createObjectURL(file));
+    try {
+      const compressed = await compressImage(file);
+      setNewImage(compressed);
+      setNewImagePreview(URL.createObjectURL(compressed));
+    } catch {
+      setNewImage(file);
+      setNewImagePreview(URL.createObjectURL(file));
+    }
   };
 
   const sharePost = async () => {
