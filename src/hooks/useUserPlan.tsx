@@ -9,8 +9,8 @@ export function useUserPlan() {
   const [planType, setPlanType] = useState<PlanType>("free");
   const [loading, setLoading] = useState(true);
 
-  // Guest = created via "Entrar como visitante" with @guest.elonutri.app email
-  const isGuest = !!user?.email?.endsWith("@guest.elonutri.app");
+  // Guest = anonymous user (no email) or legacy @guest.elonutri.app
+  const isGuest = !user?.email || !!user?.email?.endsWith("@guest.elonutri.app");
 
   useEffect(() => {
     if (!user) {
