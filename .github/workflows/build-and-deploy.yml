@@ -2,7 +2,10 @@ name: Build and Deploy
 
 on:
   push:
-    branches: [principal]
+    branches: [main]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -24,7 +27,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          # Remove dist from gitignore temporarily
           sed -i '/^dist$/d' .gitignore || true
           git add dist/ -f
           git add .gitignore
