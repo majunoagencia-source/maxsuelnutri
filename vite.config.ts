@@ -20,8 +20,20 @@ export default defineConfig(({ mode }) => ({
       registerType: "autoUpdate",
       includeAssets: ["favicon.ico", "pwa-icon-192.png", "pwa-icon-512.png"],
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
         navigateFallbackDenylist: [/^\/~oauth/],
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        runtimeCaching: [
+          {
+            urlPattern: /\/(pwa-icon-192|pwa-icon-512|favicon)\.png$/,
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "pwa-icons",
+              expiration: { maxAgeSeconds: 60 * 60 },
+            },
+          },
+        ],
       },
       manifest: {
         name: "Elo Nutri - Saúde & Bem-estar",
