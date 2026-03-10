@@ -320,6 +320,27 @@ export default function AdminUsers() {
         ))}
         {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">Nenhum usuário encontrado</p>}
       </div>
+
+      {/* Password Dialog */}
+      <Dialog open={showPasswordDialog} onOpenChange={setShowPasswordDialog}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Alterar Senha: {passwordUser?.name}</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label className="text-sm">Nova Senha (mín. 6 caracteres)</Label>
+              <Input
+                type="password"
+                placeholder="Digite a nova senha"
+                value={newPassword}
+                onChange={e => setNewPassword(e.target.value)}
+              />
+            </div>
+            <Button onClick={updatePassword} className="w-full" disabled={passwordLoading || newPassword.length < 6}>
+              <KeyRound className="h-4 w-4 mr-1" /> {passwordLoading ? "Salvando..." : "Atualizar Senha"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
