@@ -394,48 +394,107 @@ export type Database = {
         }
         Relationships: []
       }
+      course_modules: {
+        Row: {
+          course_id: string
+          created_at: string
+          description: string | null
+          id: string
+          sort_order: number
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          sort_order?: number
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          sort_order?: number
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_modules_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       courses: {
         Row: {
+          category: string | null
+          cover_image: string | null
           cover_position: string
           cover_vertical_url: string | null
           cover_wide_type: string
           cover_wide_url: string | null
           created_at: string
           description: string | null
+          full_description: string | null
           id: string
+          instructor_name: string | null
           overlay_gradient_strength: number
           overlay_opacity: number
           position: number
           published: boolean
+          slug: string | null
           title: string
+          updated_at: string | null
         }
         Insert: {
+          category?: string | null
+          cover_image?: string | null
           cover_position?: string
           cover_vertical_url?: string | null
           cover_wide_type?: string
           cover_wide_url?: string | null
           created_at?: string
           description?: string | null
+          full_description?: string | null
           id?: string
+          instructor_name?: string | null
           overlay_gradient_strength?: number
           overlay_opacity?: number
           position?: number
           published?: boolean
+          slug?: string | null
           title: string
+          updated_at?: string | null
         }
         Update: {
+          category?: string | null
+          cover_image?: string | null
           cover_position?: string
           cover_vertical_url?: string | null
           cover_wide_type?: string
           cover_wide_url?: string | null
           created_at?: string
           description?: string | null
+          full_description?: string | null
           id?: string
+          instructor_name?: string | null
           overlay_gradient_strength?: number
           overlay_opacity?: number
           position?: number
           published?: boolean
+          slug?: string | null
           title?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -755,6 +814,35 @@ export type Database = {
           },
         ]
       }
+      lesson_likes: {
+        Row: {
+          created_at: string
+          id: string
+          lesson_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          lesson_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lesson_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_likes_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lesson_materials: {
         Row: {
           created_at: string
@@ -859,11 +947,15 @@ export type Database = {
           course_id: string
           created_at: string
           description: string | null
+          duration_minutes: number | null
           id: string
           is_preview: boolean
+          module_id: string | null
           position: number
+          status: string
           thumbnail_url: string | null
           title: string
+          updated_at: string | null
           video_provider: string
           video_url: string
         }
@@ -871,11 +963,15 @@ export type Database = {
           course_id: string
           created_at?: string
           description?: string | null
+          duration_minutes?: number | null
           id?: string
           is_preview?: boolean
+          module_id?: string | null
           position?: number
+          status?: string
           thumbnail_url?: string | null
           title: string
+          updated_at?: string | null
           video_provider?: string
           video_url?: string
         }
@@ -883,11 +979,15 @@ export type Database = {
           course_id?: string
           created_at?: string
           description?: string | null
+          duration_minutes?: number | null
           id?: string
           is_preview?: boolean
+          module_id?: string | null
           position?: number
+          status?: string
           thumbnail_url?: string | null
           title?: string
+          updated_at?: string | null
           video_provider?: string
           video_url?: string
         }
@@ -897,6 +997,13 @@ export type Database = {
             columns: ["course_id"]
             isOneToOne: false
             referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lessons_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "course_modules"
             referencedColumns: ["id"]
           },
         ]
