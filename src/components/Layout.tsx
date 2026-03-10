@@ -55,23 +55,18 @@ export function Layout({ children }: { children: ReactNode }) {
         <nav className="flex gap-1 items-center">
           {desktopItems.map((item) => {
             const active = location.pathname === item.to;
-            const locked = item.vipOnly && !isVip;
             return (
               <Link
                 key={item.to}
-                to={locked ? "#" : item.to}
-                onClick={(e) => handleNavClick(e, item)}
+                to={item.to}
                 className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                  locked
-                    ? "text-muted-foreground/50 cursor-not-allowed"
-                    : active
+                  active
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:bg-secondary"
                 }`}
               >
                 <item.icon className="h-4 w-4" />
                 {item.label}
-                {locked && <span className="text-[10px] ml-1 text-accent">VIP</span>}
               </Link>
             );
           })}
