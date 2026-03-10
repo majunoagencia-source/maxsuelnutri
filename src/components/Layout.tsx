@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, BookOpen, TrendingUp, User, Settings, Shield, Users, GraduationCap } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { LayoutDashboard, BookOpen, TrendingUp, User, Shield, Users, GraduationCap, LogOut } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
 const navItems = [
@@ -14,18 +14,24 @@ const navItems = [
 
 export function Layout({ children }: { children: ReactNode }) {
   const location = useLocation();
-  const { isAdmin } = useAuth();
+  const navigate = useNavigate();
+  const { isAdmin, signOut } = useAuth();
 
   const allItems = isAdmin
     ? [...navItems, { to: "/admin", icon: Shield, label: "Admin" }]
     : navItems;
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate("/auth");
+  };
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Desktop header */}
       <header className="hidden md:flex items-center justify-between border-b bg-card px-6 py-3">
         <h1 className="text-xl font-bold text-primary">🌿 Elo Nutri</h1>
-        <nav className="flex gap-1">
+        <nav className="flex gap-1 items-center">
           {allItems.map((item) => {
             const active = location.pathname === item.to;
             return (
@@ -43,6 +49,13 @@ export function Layout({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 transition-colors ml-2"
+          >
+            <LogOut className="h-4 w-4" />
+            Sair
+          </button>
         </nav>
       </header>
 
@@ -68,6 +81,13 @@ export function Layout({ children }: { children: ReactNode }) {
             </Link>
           );
         })}
+        <button
+          onClick={handleLogout}
+          className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium text-destructive"
+        >
+          <LogOut className="h-5 w-5" />
+          Sair
+        </button>
       </nav>
     </div>
   );
