@@ -3,17 +3,14 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LayoutDashboard, BookOpen, TrendingUp, User, Shield, Users, GraduationCap, LogOut, Settings, UtensilsCrossed } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserPlan } from "@/hooks/useUserPlan";
-import { VipLockedCard } from "@/components/VipLockedCard";
-import { useState } from "react";
-import { VipGateDialog } from "@/components/VipGateDialog";
 
 const allNavItems = [
-  { to: "/", icon: LayoutDashboard, label: "Dashboard", vipOnly: true },
-  { to: "/courses", icon: GraduationCap, label: "Aulas", vipOnly: false },
-  { to: "/recipes", icon: UtensilsCrossed, label: "Receitas", vipOnly: false },
-  { to: "/diary", icon: BookOpen, label: "Diário", vipOnly: true },
-  { to: "/community", icon: Users, label: "Comunidade", vipOnly: true },
-  { to: "/evolution", icon: TrendingUp, label: "Evolução", vipOnly: true },
+  { to: "/", icon: LayoutDashboard, label: "Dashboard" },
+  { to: "/courses", icon: GraduationCap, label: "Aulas" },
+  { to: "/recipes", icon: UtensilsCrossed, label: "Receitas" },
+  { to: "/diary", icon: BookOpen, label: "Diário" },
+  { to: "/community", icon: Users, label: "Comunidade" },
+  { to: "/evolution", icon: TrendingUp, label: "Evolução" },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -21,7 +18,6 @@ export function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { isAdmin, signOut } = useAuth();
   const { isVip } = useUserPlan();
-  const [vipDialogOpen, setVipDialogOpen] = useState(false);
 
   const handleLogout = async () => {
     await signOut();
@@ -31,8 +27,8 @@ export function Layout({ children }: { children: ReactNode }) {
   // Desktop items
   const desktopItems = [
     ...allNavItems,
-    { to: "/profile", icon: User, label: "Perfil", vipOnly: true },
-    ...(isAdmin ? [{ to: "/admin", icon: Shield, label: "Admin", vipOnly: false }] : []),
+    { to: "/profile", icon: User, label: "Perfil" },
+    ...(isAdmin ? [{ to: "/admin", icon: Shield, label: "Admin" }] : []),
   ];
 
   // Mobile: 5 slots
@@ -41,15 +37,8 @@ export function Layout({ children }: { children: ReactNode }) {
     allNavItems[1], // Aulas
     allNavItems[2], // Receitas
     allNavItems[4], // Comunidade
-    { to: "/profile", icon: User, label: "Perfil", vipOnly: true },
+    { to: "/profile", icon: User, label: "Perfil" },
   ];
-
-  const handleNavClick = (e: React.MouseEvent, item: { to: string; vipOnly: boolean }) => {
-    if (item.vipOnly && !isVip) {
-      e.preventDefault();
-      setVipDialogOpen(true);
-    }
-  };
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -62,23 +51,18 @@ export function Layout({ children }: { children: ReactNode }) {
         <nav className="flex gap-1 items-center">
           {desktopItems.map((item) => {
             const active = location.pathname === item.to;
-            const locked = item.vipOnly && !isVip;
             return (
               <Link
                 key={item.to}
-                to={locked ? "#" : item.to}
-                onClick={(e) => handleNavClick(e, item)}
+                to={item.to}
                 className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                  locked
-                    ? "text-muted-foreground/50 cursor-not-allowed"
-                    : active
+                  active
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:bg-secondary"
                 }`}
               >
                 <item.icon className="h-4 w-4" />
                 {item.label}
-                {locked && <span className="text-[10px] ml-1 text-accent">VIP</span>}
               </Link>
             );
           })}
@@ -110,29 +94,24 @@ export function Layout({ children }: { children: ReactNode }) {
       <nav className="fixed bottom-0 left-0 right-0 z-50 flex border-t bg-card pb-safe md:hidden">
         {mobileItems.map((item) => {
           const active = location.pathname === item.to;
-          const locked = item.vipOnly && !isVip;
           return (
             <Link
               key={item.to}
-              to={locked ? "#" : item.to}
-              onClick={(e) => handleNavClick(e, item)}
+              to={item.to}
               className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium transition-colors ${
-                locked
-                  ? "text-muted-foreground/40"
-                  : active
+                active
                   ? "text-primary"
                   : "text-muted-foreground"
               }`}
             >
               <item.icon className="h-5 w-5" />
               {item.label}
-              {locked && <span className="text-[8px] text-accent font-bold">VIP</span>}
             </Link>
           );
         })}
       </nav>
 
-      <VipGateDialog open={vipDialogOpen} onOpenChange={setVipDialogOpen} />
+      
     </div>
   );
 }

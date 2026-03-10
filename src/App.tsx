@@ -60,18 +60,18 @@ const App = () => (
             <Route path="/recipes" element={<ProtectedRoute><Layout><Recipes /></Layout></ProtectedRoute>} />
             <Route path="/recipes/:id" element={<ProtectedRoute><Layout><RecipeDetail /></Layout></ProtectedRoute>} />
 
-            {/* VIP-only routes */}
-            <Route path="/" element={<ProtectedRoute vipOnly><Layout><Dashboard /></Layout></ProtectedRoute>} />
-            <Route path="/diary" element={<ProtectedRoute vipOnly><Layout><Diary /></Layout></ProtectedRoute>} />
-            <Route path="/nutrition" element={<ProtectedRoute vipOnly><Layout><Nutrition /></Layout></ProtectedRoute>} />
-            <Route path="/energy-balance" element={<ProtectedRoute vipOnly><Layout><EnergyBalance /></Layout></ProtectedRoute>} />
-            <Route path="/fasting" element={<ProtectedRoute vipOnly><Layout><Fasting /></Layout></ProtectedRoute>} />
-            <Route path="/hydration" element={<ProtectedRoute vipOnly><Layout><Hydration /></Layout></ProtectedRoute>} />
-            <Route path="/sleep" element={<ProtectedRoute vipOnly><Layout><SleepPage /></Layout></ProtectedRoute>} />
-            <Route path="/evolution" element={<ProtectedRoute vipOnly><Layout><Evolution /></Layout></ProtectedRoute>} />
-            <Route path="/profile" element={<ProtectedRoute vipOnly><Layout><Profile /></Layout></ProtectedRoute>} />
-            <Route path="/settings" element={<ProtectedRoute vipOnly><Layout><Settings /></Layout></ProtectedRoute>} />
-            <Route path="/community" element={<ProtectedRoute vipOnly><Layout><Community /></Layout></ProtectedRoute>} />
+            {/* All authenticated routes */}
+            <Route path="/" element={<ProtectedRoute><Layout><Dashboard /></Layout></ProtectedRoute>} />
+            <Route path="/diary" element={<ProtectedRoute><Layout><Diary /></Layout></ProtectedRoute>} />
+            <Route path="/nutrition" element={<ProtectedRoute><Layout><Nutrition /></Layout></ProtectedRoute>} />
+            <Route path="/energy-balance" element={<ProtectedRoute><Layout><EnergyBalance /></Layout></ProtectedRoute>} />
+            <Route path="/fasting" element={<ProtectedRoute><Layout><Fasting /></Layout></ProtectedRoute>} />
+            <Route path="/hydration" element={<ProtectedRoute><Layout><Hydration /></Layout></ProtectedRoute>} />
+            <Route path="/sleep" element={<ProtectedRoute><Layout><SleepPage /></Layout></ProtectedRoute>} />
+            <Route path="/evolution" element={<ProtectedRoute><Layout><Evolution /></Layout></ProtectedRoute>} />
+            <Route path="/profile" element={<ProtectedRoute><Layout><Profile /></Layout></ProtectedRoute>} />
+            <Route path="/settings" element={<ProtectedRoute><Layout><Settings /></Layout></ProtectedRoute>} />
+            <Route path="/community" element={<ProtectedRoute><Layout><Community /></Layout></ProtectedRoute>} />
 
             {/* Admin routes - separate layout */}
             <Route path="/admin" element={<ProtectedRoute adminOnly><AdminLayout><Admin /></AdminLayout></ProtectedRoute>} />
