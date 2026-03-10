@@ -104,7 +104,7 @@ const Install = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-primary/10 p-4 overflow-auto -webkit-overflow-scrolling-touch">
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-primary/10 p-4 overflow-y-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
       <div className="max-w-md w-full space-y-4">
         {/* Main install card */}
         <Card className="border-0 shadow-2xl overflow-hidden">
