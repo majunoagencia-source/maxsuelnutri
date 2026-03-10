@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Trash2, Apple, Beef, Wheat, Droplet, Leaf, Search, Camera, X } from "lucide-react";
+import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { foodDatabase, findFood, calculateNutrition, FoodItem } from "@/lib/foodDatabase";
 import { MacroPieChart } from "@/components/charts/MacroPieChart";
