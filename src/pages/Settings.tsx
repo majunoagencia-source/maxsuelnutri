@@ -50,16 +50,14 @@ export default function Settings() {
             className="w-full justify-start gap-2"
             onClick={async () => {
               try {
-                // Clear all caches
-                const names = await caches.keys();
-                await Promise.all(names.map(n => caches.delete(n)));
-                // Unregister and re-register service workers
+                // Clear all caches and unregister SW for a clean restart
+                if ("caches" in window) {
+                  const names = await caches.keys();
+                  await Promise.all(names.map(n => caches.delete(n)));
+                }
                 if ("serviceWorker" in navigator) {
                   const regs = await navigator.serviceWorker.getRegistrations();
-                  for (const reg of regs) {
-                    if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
-                    await reg.update().catch(() => {});
-                  }
+                  await Promise.all(regs.map(r => r.unregister()));
                 }
                 window.location.reload();
               } catch {
