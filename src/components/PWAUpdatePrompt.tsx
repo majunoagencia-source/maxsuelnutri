@@ -10,7 +10,7 @@ const PWAUpdatePrompt = () => {
     if (!("serviceWorker" in navigator)) return;
 
     const SW_VERSION_KEY = "elo-nutri-sw-version";
-    const CURRENT_VERSION = "v3";
+    const CURRENT_VERSION = "v4";
     const previousVersion = localStorage.getItem(SW_VERSION_KEY);
     const isFirstVisit = !previousVersion;
 
