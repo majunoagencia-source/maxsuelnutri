@@ -12,15 +12,6 @@ if ("serviceWorker" in navigator) {
       }
     }
   });
-
-  // Clear all old caches on startup
-  caches.keys().then((names) => {
-    for (const name of names) {
-      if (name.includes("workbox") || name.includes("pwa-icons")) {
-        caches.delete(name);
-      }
-    }
-  });
 }
 
 createRoot(document.getElementById("root")!).render(<App />);
