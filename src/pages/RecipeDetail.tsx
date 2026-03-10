@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, Navigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useUserPlan } from "@/hooks/useUserPlan";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,6 +11,7 @@ import { ArrowLeft, Clock, Flame, Minus, Plus, UtensilsCrossed, Play, Heart, Boo
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { VipGateDialog } from "@/components/VipGateDialog";
 
 interface Recipe {
   id: string; title: string; description: string | null; image_url: string | null;
@@ -24,7 +26,9 @@ interface Comment { id: string; user_id: string; content: string; created_at: st
 export default function RecipeDetail() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
-  const [recipe, setRecipe] = useState<Recipe | null>(null);
+  const { isVip } = useUserPlan();
+  const [recipe, setRecipe] = useState<(Recipe & { is_premium?: boolean }) | null>(null);
+  const [showVipGate, setShowVipGate] = useState(false);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [steps, setSteps] = useState<Step[]>([]);
   const [portions, setPortions] = useState(1);
@@ -115,6 +119,24 @@ export default function RecipeDetail() {
   };
 
   if (!recipe) return <div className="p-8 text-center text-muted-foreground">Carregando...</div>;
+
+  // Block premium recipes for visitors
+  if (recipe.is_premium && !isVip) {
+    return (
+      <div className="space-y-6">
+        <Link to="/recipes" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
+          <ArrowLeft className="h-4 w-4" /> Voltar
+        </Link>
+        <Card className="py-12 text-center">
+          <CardContent className="space-y-4">
+            <p className="text-lg font-semibold">Esta receita é exclusiva para membros VIP</p>
+            <Button onClick={() => setShowVipGate(true)}>Quero acesso VIP</Button>
+          </CardContent>
+        </Card>
+        <VipGateDialog open={showVipGate} onOpenChange={setShowVipGate} />
+      </div>
+    );
+  }
 
   const ratio = portions / recipe.servings;
 
