@@ -134,7 +134,13 @@ export default function Dashboard() {
         <CardContent>
           <Progress value={weightProgress} className="h-3" />
           <p className="mt-2 text-sm text-muted-foreground">
-            {weightDiff > 0 ? `Faltam ${weightDiff.toFixed(1)} kg para a meta` : "Configure seu perfil para ver o progresso"}
+            {weightDiff > 0
+              ? `Faltam ${weightDiff.toFixed(1)} kg para a meta`
+              : weightDiff < 0
+              ? `Faltam ${Math.abs(weightDiff).toFixed(1)} kg para a meta de ganho`
+              : currentWeight && goalWeight
+              ? "🎉 Meta atingida!"
+              : "Configure seu perfil para ver o progresso"}
           </p>
         </CardContent>
       </Card>
