@@ -4,6 +4,9 @@ import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
 
+// Cache version — bump to force icon refresh on all clients
+const CACHE_VERSION = "v3";
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   server: {
@@ -18,19 +21,28 @@ export default defineConfig(({ mode }) => ({
     mode === "development" && componentTagger(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "pwa-icon-192.png", "pwa-icon-512.png"],
+      includeAssets: [
+        "favicon.ico",
+        "favicon.png",
+        "apple-touch-icon.png",
+        "pwa-icon-192.png",
+        "pwa-icon-512.png",
+      ],
       workbox: {
         skipWaiting: true,
         clientsClaim: true,
         navigateFallbackDenylist: [/^\/~oauth/],
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        // Clean old precaches on update
+        cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
-            urlPattern: /\/(pwa-icon-192|pwa-icon-512|favicon)\.png$/,
+            // Cache-bust all icon files with NetworkFirst
+            urlPattern: /\/(pwa-icon-192|pwa-icon-512|apple-touch-icon|favicon)\.png/,
             handler: "NetworkFirst",
             options: {
-              cacheName: "pwa-icons-v2",
-              expiration: { maxAgeSeconds: 60 * 30 },
+              cacheName: `pwa-icons-${CACHE_VERSION}`,
+              expiration: { maxAgeSeconds: 60 * 15 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },
@@ -45,23 +57,29 @@ export default defineConfig(({ mode }) => ({
         display: "standalone",
         orientation: "portrait",
         scope: "/",
-        start_url: "/",
+        start_url: "/?v=3",
         icons: [
           {
-            src: "pwa-icon-192.png",
+            src: "pwa-icon-192.png?v=3",
             sizes: "192x192",
             type: "image/png",
           },
           {
-            src: "pwa-icon-512.png",
+            src: "pwa-icon-512.png?v=3",
             sizes: "512x512",
             type: "image/png",
           },
           {
-            src: "pwa-icon-512.png",
+            src: "pwa-icon-512.png?v=3",
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",
+          },
+          {
+            src: "apple-touch-icon.png?v=3",
+            sizes: "180x180",
+            type: "image/png",
+            purpose: "any",
           },
         ],
       },
