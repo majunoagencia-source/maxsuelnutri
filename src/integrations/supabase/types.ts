@@ -128,6 +128,42 @@ export type Database = {
         }
         Relationships: []
       }
+      banners: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          image_url: string
+          link_text: string | null
+          link_url: string | null
+          position: number
+          subtitle: string | null
+          title: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          image_url: string
+          link_text?: string | null
+          link_url?: string | null
+          position?: number
+          subtitle?: string | null
+          title: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          image_url?: string
+          link_text?: string | null
+          link_url?: string | null
+          position?: number
+          subtitle?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
       body_measurements: {
         Row: {
           arm_cm: number | null
@@ -232,6 +268,51 @@ export type Database = {
           icon?: string | null
           id?: string
           title?: string
+        }
+        Relationships: []
+      }
+      chef_profiles: {
+        Row: {
+          approved: boolean
+          avatar_url: string | null
+          bio: string | null
+          cover_url: string | null
+          created_at: string
+          display_name: string
+          featured: boolean
+          id: string
+          instagram: string | null
+          specialty: string | null
+          user_id: string
+          website: string | null
+        }
+        Insert: {
+          approved?: boolean
+          avatar_url?: string | null
+          bio?: string | null
+          cover_url?: string | null
+          created_at?: string
+          display_name: string
+          featured?: boolean
+          id?: string
+          instagram?: string | null
+          specialty?: string | null
+          user_id: string
+          website?: string | null
+        }
+        Update: {
+          approved?: boolean
+          avatar_url?: string | null
+          bio?: string | null
+          cover_url?: string | null
+          created_at?: string
+          display_name?: string
+          featured?: boolean
+          id?: string
+          instagram?: string | null
+          specialty?: string | null
+          user_id?: string
+          website?: string | null
         }
         Relationships: []
       }
@@ -558,6 +639,60 @@ export type Database = {
         }
         Relationships: []
       }
+      jobs: {
+        Row: {
+          category: string
+          company: string
+          contact_email: string | null
+          contact_phone: string | null
+          created_at: string
+          description: string | null
+          expires_at: string | null
+          featured: boolean
+          id: string
+          job_type: string
+          location: string | null
+          published: boolean
+          requirements: string | null
+          salary_range: string | null
+          title: string
+        }
+        Insert: {
+          category?: string
+          company: string
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          description?: string | null
+          expires_at?: string | null
+          featured?: boolean
+          id?: string
+          job_type?: string
+          location?: string | null
+          published?: boolean
+          requirements?: string | null
+          salary_range?: string | null
+          title: string
+        }
+        Update: {
+          category?: string
+          company?: string
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          description?: string | null
+          expires_at?: string | null
+          featured?: boolean
+          id?: string
+          job_type?: string
+          location?: string | null
+          published?: boolean
+          requirements?: string | null
+          salary_range?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
       lesson_comments: {
         Row: {
           comment_text: string
@@ -796,6 +931,51 @@ export type Database = {
         }
         Relationships: []
       }
+      news: {
+        Row: {
+          category: string
+          content: string | null
+          created_at: string
+          excerpt: string | null
+          featured: boolean
+          id: string
+          image_url: string | null
+          published: boolean
+          slug: string | null
+          source: string | null
+          title: string
+          views: number
+        }
+        Insert: {
+          category?: string
+          content?: string | null
+          created_at?: string
+          excerpt?: string | null
+          featured?: boolean
+          id?: string
+          image_url?: string | null
+          published?: boolean
+          slug?: string | null
+          source?: string | null
+          title: string
+          views?: number
+        }
+        Update: {
+          category?: string
+          content?: string | null
+          created_at?: string
+          excerpt?: string | null
+          featured?: boolean
+          id?: string
+          image_url?: string | null
+          published?: boolean
+          slug?: string | null
+          source?: string | null
+          title?: string
+          views?: number
+        }
+        Relationships: []
+      }
       post_comments: {
         Row: {
           content: string
@@ -853,6 +1033,65 @@ export type Database = {
             columns: ["post_id"]
             isOneToOne: false
             referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      posts: {
+        Row: {
+          category: string
+          chef_id: string | null
+          content: string | null
+          created_at: string
+          excerpt: string | null
+          featured: boolean
+          id: string
+          image_url: string | null
+          published: boolean
+          slug: string | null
+          tags: string[] | null
+          title: string
+          updated_at: string
+          views: number
+        }
+        Insert: {
+          category?: string
+          chef_id?: string | null
+          content?: string | null
+          created_at?: string
+          excerpt?: string | null
+          featured?: boolean
+          id?: string
+          image_url?: string | null
+          published?: boolean
+          slug?: string | null
+          tags?: string[] | null
+          title: string
+          updated_at?: string
+          views?: number
+        }
+        Update: {
+          category?: string
+          chef_id?: string | null
+          content?: string | null
+          created_at?: string
+          excerpt?: string | null
+          featured?: boolean
+          id?: string
+          image_url?: string | null
+          published?: boolean
+          slug?: string | null
+          tags?: string[] | null
+          title?: string
+          updated_at?: string
+          views?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_chef_id_fkey"
+            columns: ["chef_id"]
+            isOneToOne: false
+            referencedRelation: "chef_profiles"
             referencedColumns: ["id"]
           },
         ]
