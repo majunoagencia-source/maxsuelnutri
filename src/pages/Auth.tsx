@@ -1,4 +1,5 @@
 import { useState } from "react";
+import logoEloNutri from "@/assets/logo-elo-nutri.png";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -61,8 +62,8 @@ export default function Auth() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <div className="mb-2 text-4xl">🌿</div>
-          <CardTitle className="text-2xl">Elo Nutri</CardTitle>
+           <img src={logoEloNutri} alt="Elo Nutri" className="mx-auto h-24 w-24 mb-2" />
+           <CardTitle className="text-2xl">Elo Nutri</CardTitle>
           <CardDescription>
             {mode === "login" && "Entre na sua conta"}
             {mode === "signup" && "Crie sua conta gratuita"}
