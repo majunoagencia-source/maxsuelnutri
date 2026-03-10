@@ -8,12 +8,12 @@ import { useState } from "react";
 import { VipGateDialog } from "@/components/VipGateDialog";
 
 const allNavItems = [
-  { to: "/", icon: LayoutDashboard, label: "Dashboard", vipOnly: true },
-  { to: "/courses", icon: GraduationCap, label: "Aulas", vipOnly: false },
-  { to: "/recipes", icon: UtensilsCrossed, label: "Receitas", vipOnly: false },
-  { to: "/diary", icon: BookOpen, label: "Diário", vipOnly: true },
-  { to: "/community", icon: Users, label: "Comunidade", vipOnly: true },
-  { to: "/evolution", icon: TrendingUp, label: "Evolução", vipOnly: true },
+  { to: "/", icon: LayoutDashboard, label: "Dashboard" },
+  { to: "/courses", icon: GraduationCap, label: "Aulas" },
+  { to: "/recipes", icon: UtensilsCrossed, label: "Receitas" },
+  { to: "/diary", icon: BookOpen, label: "Diário" },
+  { to: "/community", icon: Users, label: "Comunidade" },
+  { to: "/evolution", icon: TrendingUp, label: "Evolução" },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
