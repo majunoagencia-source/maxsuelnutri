@@ -8,7 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Crown, MessageCircle } from "lucide-react";
 
-const WHATSAPP_NUMBER = "5511999999999"; // TODO: substituir pelo número real
+const WHATSAPP_NUMBER = "5537984114308";
 const WHATSAPP_MESSAGE = encodeURIComponent(
   "Olá! Quero ter acesso VIP ao app Elo Nutri. Como faço para assinar?"
 );
