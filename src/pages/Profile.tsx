@@ -263,6 +263,32 @@ export default function Profile() {
           </CardContent>
         </Card>
       )}
+
+      {/* Quick links - visible on mobile */}
+      <div className="space-y-2 md:hidden">
+        {isAdmin && (
+          <Button asChild variant="outline" className="w-full justify-start gap-2">
+            <Link to="/admin">
+              <Shield className="h-4 w-4" />
+              Painel Administrativo
+            </Link>
+          </Button>
+        )}
+        <Button asChild variant="outline" className="w-full justify-start gap-2">
+          <Link to="/settings">
+            <Settings className="h-4 w-4" />
+            Configurações
+          </Link>
+        </Button>
+        <Button
+          variant="destructive"
+          className="w-full justify-start gap-2"
+          onClick={async () => { await signOut(); navigate("/auth"); }}
+        >
+          <LogOut className="h-4 w-4" />
+          Sair da conta
+        </Button>
+      </div>
     </div>
   );
 }
