@@ -38,6 +38,7 @@ import AdminSettings from "./pages/admin/AdminSettings";
 import AdminFoodRequests from "./pages/admin/AdminFoodRequests";
 import NotFound from "./pages/NotFound";
 import Install from "./pages/Install";
+import PWAUpdatePrompt from "./components/PWAUpdatePrompt";
 
 const queryClient = new QueryClient();
 
