@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useUserPlan } from "@/hooks/useUserPlan";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Play, Lock, Download, FileText, ChevronDown, ChevronUp } from "lucide-react";
+import { Play, Lock, Download, FileText, ChevronDown, ChevronUp, Crown } from "lucide-react";
+import { VipGateDialog } from "@/components/VipGateDialog";
 
 interface Course {
   id: string;
@@ -38,11 +40,13 @@ function getYoutubeEmbedUrl(url: string) {
 
 export default function Courses() {
   const { user } = useAuth();
+  const { isVip } = useUserPlan();
   const [courses, setCourses] = useState<Course[]>([]);
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [expandedCourse, setExpandedCourse] = useState<string | null>(null);
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
+  const [vipDialogOpen, setVipDialogOpen] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -50,8 +54,13 @@ export default function Courses() {
 
   const loadData = async () => {
     if (!user) return;
+
+    // For visitors, we load all published courses/lessons via an admin-level or public query
+    // Since RLS restricts lessons to enrolled users, we use a different approach:
+    // We'll load courses titles publicly via app_settings or a separate query
+    // For now, let's try loading and handle empty results gracefully
     const [coursesRes, lessonsRes, materialsRes] = await Promise.all([
-      supabase.from("courses").select("id, title, description").order("position"),
+      supabase.from("courses").select("id, title, description").eq("published", true).order("position"),
       supabase.from("lessons").select("*").order("position"),
       supabase.from("lesson_materials").select("*"),
     ]);
@@ -63,11 +72,29 @@ export default function Courses() {
   const courseLessons = (courseId: string) => lessons.filter((l) => l.course_id === courseId);
   const lessonMaterials = (lessonId: string) => materials.filter((m) => m.lesson_id === lessonId);
 
+  const canAccessLesson = (lesson: Lesson) => {
+    return isVip || lesson.is_preview;
+  };
+
+  const handleLessonClick = (lesson: Lesson) => {
+    if (canAccessLesson(lesson)) {
+      setActiveLesson(lesson);
+    } else {
+      setVipDialogOpen(true);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">📚 Aulas</h1>
         <p className="text-muted-foreground">Aprenda com nossos conteúdos exclusivos</p>
+        {!isVip && (
+          <Badge variant="outline" className="mt-2 text-accent border-accent">
+            <Crown className="h-3 w-3 mr-1" />
+            Você está no modo visitante — aulas com 🔓 são gratuitas
+          </Badge>
+        )}
       </div>
 
       {activeLesson && (
@@ -122,6 +149,8 @@ export default function Courses() {
         courses.map((course) => {
           const cLessons = courseLessons(course.id);
           const isExpanded = expandedCourse === course.id;
+          const openCount = cLessons.filter((l) => l.is_preview).length;
+          const vipCount = cLessons.filter((l) => !l.is_preview).length;
 
           return (
             <Card key={course.id}>
@@ -135,38 +164,72 @@ export default function Courses() {
                     {course.description && (
                       <p className="text-sm text-muted-foreground mt-1">{course.description}</p>
                     )}
-                    <Badge variant="secondary" className="mt-1">
-                      {cLessons.length} aula{cLessons.length !== 1 ? "s" : ""}
-                    </Badge>
+                    <div className="flex gap-2 mt-1">
+                      <Badge variant="secondary">
+                        {cLessons.length} aula{cLessons.length !== 1 ? "s" : ""}
+                      </Badge>
+                      {!isVip && openCount > 0 && (
+                        <Badge variant="outline" className="text-primary border-primary">
+                          🔓 {openCount} aberta{openCount !== 1 ? "s" : ""}
+                        </Badge>
+                      )}
+                      {!isVip && vipCount > 0 && (
+                        <Badge variant="outline" className="text-accent border-accent">
+                          <Crown className="h-3 w-3 mr-1" /> {vipCount} VIP
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                   {isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
                 </div>
               </CardHeader>
               {isExpanded && (
                 <CardContent className="space-y-2 pt-0">
-                  {cLessons.map((lesson, i) => (
-                    <button
-                      key={lesson.id}
-                      onClick={() => setActiveLesson(lesson)}
-                      className="flex w-full items-center gap-3 rounded-lg border p-3 text-left hover:bg-secondary transition-colors"
-                    >
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-bold">
-                        {i + 1}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{lesson.title}</p>
-                        {lesson.description && (
-                          <p className="text-xs text-muted-foreground truncate">{lesson.description}</p>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {lessonMaterials(lesson.id).length > 0 && (
-                          <FileText className="h-4 w-4 text-muted-foreground" />
-                        )}
-                        <Play className="h-4 w-4 text-primary" />
-                      </div>
-                    </button>
-                  ))}
+                  {cLessons.map((lesson, i) => {
+                    const accessible = canAccessLesson(lesson);
+                    return (
+                      <button
+                        key={lesson.id}
+                        onClick={() => handleLessonClick(lesson)}
+                        className={`flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors ${
+                          accessible
+                            ? "hover:bg-secondary"
+                            : "opacity-60 grayscale-[30%] hover:opacity-80"
+                        }`}
+                      >
+                        <div
+                          className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
+                            accessible
+                              ? "bg-primary/10 text-primary"
+                              : "bg-muted text-muted-foreground"
+                          }`}
+                        >
+                          {accessible ? i + 1 : <Lock className="h-4 w-4" />}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium truncate">{lesson.title}</p>
+                          {lesson.description && (
+                            <p className="text-xs text-muted-foreground truncate">{lesson.description}</p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {!accessible && (
+                            <Badge variant="outline" className="text-accent border-accent text-[10px] px-1.5 py-0">
+                              VIP
+                            </Badge>
+                          )}
+                          {accessible && lessonMaterials(lesson.id).length > 0 && (
+                            <FileText className="h-4 w-4 text-muted-foreground" />
+                          )}
+                          {accessible ? (
+                            <Play className="h-4 w-4 text-primary" />
+                          ) : (
+                            <Lock className="h-4 w-4 text-muted-foreground" />
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
                   {cLessons.length === 0 && (
                     <p className="text-center text-sm text-muted-foreground py-4">
                       Nenhuma aula disponível neste curso
@@ -185,6 +248,8 @@ export default function Courses() {
           </CardContent>
         </Card>
       )}
+
+      <VipGateDialog open={vipDialogOpen} onOpenChange={setVipDialogOpen} />
     </div>
   );
 }
