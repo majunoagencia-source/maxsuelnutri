@@ -11,25 +11,24 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { emails, redirectUrl, adminSecret } = await req.json();
+    const { emails, redirectUrl } = await req.json();
     
-    // Simple secret check for direct invocation
+    // Auth: check apikey header or Authorization for service role key
+    const apiKey = req.headers.get("apikey") ?? "";
     const authHeader = req.headers.get("Authorization")?.replace("Bearer ", "") ?? "";
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     
     let isAuthorized = false;
     
-    // Check if service role key or valid admin user
-    if (authHeader === serviceRoleKey) {
+    if (apiKey === serviceRoleKey || authHeader === serviceRoleKey) {
       isAuthorized = true;
     } else {
-      const anonClient = createClient(
-        Deno.env.get("SUPABASE_URL")!,
-        Deno.env.get("SUPABASE_ANON_KEY")!
-      );
-      const { data: { user } } = await anonClient.auth.getUser(authHeader);
+      // Check if it's a valid admin user token
+      const client = createClient(Deno.env.get("SUPABASE_URL")!, anonKey);
+      const { data: { user } } = await client.auth.getUser(authHeader);
       if (user) {
-        const { data: roleData } = await anonClient
+        const { data: roleData } = await client
           .from("user_roles")
           .select("id")
           .eq("user_id", user.id)
