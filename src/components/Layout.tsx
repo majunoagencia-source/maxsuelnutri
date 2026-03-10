@@ -3,9 +3,6 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LayoutDashboard, BookOpen, TrendingUp, User, Shield, Users, GraduationCap, LogOut, Settings, UtensilsCrossed } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserPlan } from "@/hooks/useUserPlan";
-import { VipLockedCard } from "@/components/VipLockedCard";
-import { useState } from "react";
-import { VipGateDialog } from "@/components/VipGateDialog";
 
 const allNavItems = [
   { to: "/", icon: LayoutDashboard, label: "Dashboard" },
