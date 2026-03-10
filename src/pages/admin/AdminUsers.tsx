@@ -76,6 +76,54 @@ export default function AdminUsers() {
     loadUsers();
   };
 
+  const updatePassword = async () => {
+    if (!passwordUser || !newPassword || newPassword.length < 6) {
+      toast({ title: "Senha deve ter no mínimo 6 caracteres", variant: "destructive" });
+      return;
+    }
+    setPasswordLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-user-password", {
+        body: { action: "update_password", userId: passwordUser.id, newPassword },
+      });
+      if (error || data?.error) {
+        toast({ title: "Erro", description: data?.error || error?.message, variant: "destructive" });
+      } else {
+        toast({ title: "Senha atualizada! ✅" });
+        await logAdminAction("update_password", "user", passwordUser.id);
+        setShowPasswordDialog(false);
+        setNewPassword("");
+      }
+    } catch {
+      toast({ title: "Erro ao atualizar senha", variant: "destructive" });
+    }
+    setPasswordLoading(false);
+  };
+
+  const sendResetLink = async (user: UserProfile) => {
+    // We need the user's email - fetch from auth via edge function
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-user-password", {
+        body: { action: "send_reset_link", email: "", userId: user.id },
+      });
+      // We don't have the email here directly, so let's use a prompt
+      const email = prompt("Digite o email do usuário para enviar o link de redefinição:");
+      if (!email) return;
+      
+      const res = await supabase.functions.invoke("admin-user-password", {
+        body: { action: "send_reset_link", email },
+      });
+      if (res.error || res.data?.error) {
+        toast({ title: "Erro", description: res.data?.error || res.error?.message, variant: "destructive" });
+      } else {
+        toast({ title: "Link enviado! ✅", description: `Email de redefinição enviado para ${email}` });
+        await logAdminAction("send_reset_link", "user", user.id, { email });
+      }
+    } catch {
+      toast({ title: "Erro ao enviar link", variant: "destructive" });
+    }
+  };
+
   const inviteUser = async () => {
     if (!inviteEmail.trim()) return;
     // Use Supabase Admin API via edge function or just create a signUp link
