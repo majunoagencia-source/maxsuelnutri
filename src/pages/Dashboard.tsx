@@ -77,9 +77,19 @@ export default function Dashboard() {
   const currentWeight = dayData.weight ?? profile?.current_weight ?? 0;
   const goalWeight = profile?.goal_weight ?? 0;
   const weightDiff = currentWeight && goalWeight ? currentWeight - goalWeight : 0;
-  const weightProgress = currentWeight && goalWeight && currentWeight > goalWeight
-    ? Math.max(0, Math.min(100, ((profile?.current_weight ?? currentWeight) - currentWeight) / ((profile?.current_weight ?? currentWeight) - goalWeight) * 100))
-    : 0;
+  const startWeight = profile?.current_weight ?? currentWeight;
+  const weightProgress = (() => {
+    if (!currentWeight || !goalWeight || !startWeight) return 0;
+    if (startWeight === goalWeight) return 100;
+    // Works for both loss (start > goal) and gain (start < goal)
+    const totalChange = Math.abs(startWeight - goalWeight);
+    const currentChange = Math.abs(startWeight - currentWeight);
+    // Only count progress in the right direction
+    const isCorrectDirection = (goalWeight < startWeight && currentWeight <= startWeight) ||
+                               (goalWeight > startWeight && currentWeight >= startWeight);
+    if (!isCorrectDirection) return 0;
+    return Math.max(0, Math.min(100, (currentChange / totalChange) * 100));
+  })();
 
   const waterGoal = 2500;
   const waterPct = Math.min(100, (dayData.water_ml / waterGoal) * 100);
