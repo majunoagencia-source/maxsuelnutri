@@ -429,7 +429,7 @@ export default function Diary() {
                   defaultContent={`${activityLabels[a.activity_type] || a.activity_type} — ${a.duration_minutes} min, ${a.calories_burned} kcal queimadas 💪`}
                   size="icon" variant="ghost"
                 />
-                <Button size="icon" variant="ghost" onClick={() => deleteActivity(a.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                <DeleteConfirmDialog onConfirm={() => deleteActivity(a.id)} title="Excluir atividade?" description={`Deseja excluir "${activityLabels[a.activity_type] || a.activity_type}"?`} />
               </div>
             </div>
           ))}
