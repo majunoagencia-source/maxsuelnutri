@@ -9,12 +9,11 @@ const PWAUpdatePrompt = () => {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
 
-    // Track if there was already a controller when page loaded
-    const hadController = !!navigator.serviceWorker.controller;
+    // Mark that we've visited before - only show updates on subsequent visits
+    const hasVisitedBefore = localStorage.getItem("elo-nutri-sw-installed");
 
     const handleControllerChange = () => {
-      // Only show update if there was already a controller (i.e. not first install)
-      if (hadController) {
+      if (hasVisitedBefore) {
         setShowUpdate(true);
       }
     };
@@ -23,13 +22,16 @@ const PWAUpdatePrompt = () => {
       try {
         const reg = await navigator.serviceWorker.ready;
         setRegistration(reg);
+        
+        // Mark as installed after first SW activation
+        localStorage.setItem("elo-nutri-sw-installed", "true");
 
         reg.addEventListener("updatefound", () => {
           const newWorker = reg.installing;
           if (!newWorker) return;
 
           newWorker.addEventListener("statechange", () => {
-            if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+            if (newWorker.state === "installed" && navigator.serviceWorker.controller && hasVisitedBefore) {
               setShowUpdate(true);
             }
           });
