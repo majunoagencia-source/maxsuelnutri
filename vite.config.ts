@@ -4,9 +4,6 @@ import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
 
-// Cache version — bump to force icon refresh on all clients
-const CACHE_VERSION = "v6";
-
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   server: {
@@ -20,7 +17,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     mode === "development" && componentTagger(),
     VitePWA({
-      registerType: "autoUpdate",
+      registerType: "prompt",
       includeAssets: [
         "favicon.ico",
         "favicon.png",
@@ -29,20 +26,25 @@ export default defineConfig(({ mode }) => ({
         "pwa-icon-512.png",
       ],
       workbox: {
-        skipWaiting: true,
-        clientsClaim: true,
-        navigateFallbackDenylist: [/^\/~oauth/],
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
-        // Clean old precaches on update
+        // Do NOT use skipWaiting/clientsClaim here — let the app control activation
+        // to prevent race conditions where new SW deletes old assets while page uses them
         cleanupOutdatedCaches: true,
+        navigateFallbackDenylist: [/^\/~oauth/],
+        // Only precache essential app shell files, not all images
+        globPatterns: ["**/*.{js,css,html,ico,svg,woff2}"],
+        // Increase limit slightly for JS bundles
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [
           {
-            // Cache-bust all icon files with NetworkFirst
-            urlPattern: /\/(pwa-icon-192|pwa-icon-512|apple-touch-icon|favicon)\.png/,
-            handler: "NetworkFirst",
+            // Cache PNG images at runtime with StaleWhileRevalidate
+            urlPattern: /\.png$/,
+            handler: "StaleWhileRevalidate",
             options: {
-              cacheName: `pwa-icons-${CACHE_VERSION}`,
-              expiration: { maxAgeSeconds: 60 * 15 },
+              cacheName: "images-cache",
+              expiration: {
+                maxEntries: 50,
+                maxAgeSeconds: 60 * 60 * 24 * 7, // 7 days
+              },
               cacheableResponse: { statuses: [0, 200] },
             },
           },
