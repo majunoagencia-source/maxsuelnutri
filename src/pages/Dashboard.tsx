@@ -115,6 +115,29 @@ export default function Dashboard() {
       <div>
         <h1 className="text-2xl font-bold">Olá, {profile?.name?.split(" ")[0] || "👋"}!</h1>
         <p className="text-muted-foreground">Como está seu dia hoje?</p>
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-2 gap-2"
+          onClick={async () => {
+            try {
+              const names = await caches.keys();
+              await Promise.all(names.map(n => caches.delete(n)));
+              if ("serviceWorker" in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                for (const reg of regs) {
+                  if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+                  await reg.update();
+                }
+              }
+              window.location.reload();
+            } catch {
+              window.location.reload();
+            }
+          }}
+        >
+          <RefreshCw className="h-4 w-4" /> Atualizar app
+        </Button>
       </div>
 
       <OnboardingBanner />
