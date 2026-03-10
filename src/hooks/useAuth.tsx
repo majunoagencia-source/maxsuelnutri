@@ -44,14 +44,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
 
+    // Safety timeout: if auth never resolves in 5s, stop loading to prevent white screen
+    const timeout = setTimeout(() => {
+      if (active && loading) {
+        console.warn("[Auth] Safety timeout — forcing loading=false");
+        setLoading(false);
+      }
+    }, 5000);
+
     const syncAuthState = async (nextSession: Session | null) => {
       if (!active) return;
 
       setSession(nextSession);
 
       if (nextSession?.user) {
-        const admin = await resolveAdminStatus(nextSession.user.id);
-        if (active) setIsAdmin(admin);
+        try {
+          const admin = await resolveAdminStatus(nextSession.user.id);
+          if (active) setIsAdmin(admin);
+        } catch (err) {
+          console.warn("[Auth] Failed to resolve admin status:", err);
+          if (active) setIsAdmin(false);
+        }
       } else {
         setIsAdmin(false);
       }
@@ -67,10 +80,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
       void syncAuthState(initialSession);
+    }).catch((err) => {
+      console.warn("[Auth] getSession failed:", err);
+      if (active) setLoading(false);
     });
 
     return () => {
       active = false;
+      clearTimeout(timeout);
       subscription.unsubscribe();
     };
   }, []);
