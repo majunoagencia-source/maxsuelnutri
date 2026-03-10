@@ -164,20 +164,10 @@ export default function Auth() {
             onClick={async () => {
               setSubmitting(true);
               try {
-                const guestEmail = `visitante_${Date.now()}@guest.elonutri.app`;
-                const guestPass = crypto.randomUUID();
-                const { error } = await supabase.auth.signUp({
-                  email: guestEmail,
-                  password: guestPass,
+                const { error } = await supabase.auth.signInAnonymously({
                   options: { data: { name: "Visitante" } },
                 });
                 if (error) throw error;
-                // Auto sign-in after signup
-                const { error: loginErr } = await supabase.auth.signInWithPassword({
-                  email: guestEmail,
-                  password: guestPass,
-                });
-                if (loginErr) throw loginErr;
                 navigate("/");
               } catch (err: any) {
                 toast({ title: "Erro", description: err.message, variant: "destructive" });
