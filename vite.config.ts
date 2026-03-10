@@ -29,8 +29,9 @@ export default defineConfig(({ mode }) => ({
             urlPattern: /\/(pwa-icon-192|pwa-icon-512|favicon)\.png$/,
             handler: "NetworkFirst",
             options: {
-              cacheName: "pwa-icons",
-              expiration: { maxAgeSeconds: 60 * 60 },
+              cacheName: "pwa-icons-v2",
+              expiration: { maxAgeSeconds: 60 * 30 },
+              cacheableResponse: { statuses: [0, 200] },
             },
           },
         ],
