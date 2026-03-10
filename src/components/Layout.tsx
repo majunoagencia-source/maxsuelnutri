@@ -98,23 +98,18 @@ export function Layout({ children }: { children: ReactNode }) {
       <nav className="fixed bottom-0 left-0 right-0 z-50 flex border-t bg-card pb-safe md:hidden">
         {mobileItems.map((item) => {
           const active = location.pathname === item.to;
-          const locked = item.vipOnly && !isVip;
           return (
             <Link
               key={item.to}
-              to={locked ? "#" : item.to}
-              onClick={(e) => handleNavClick(e, item)}
+              to={item.to}
               className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium transition-colors ${
-                locked
-                  ? "text-muted-foreground/40"
-                  : active
+                active
                   ? "text-primary"
                   : "text-muted-foreground"
               }`}
             >
               <item.icon className="h-5 w-5" />
               {item.label}
-              {locked && <span className="text-[8px] text-accent font-bold">VIP</span>}
             </Link>
           );
         })}
