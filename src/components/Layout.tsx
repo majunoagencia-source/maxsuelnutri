@@ -31,7 +31,7 @@ export function Layout({ children }: { children: ReactNode }) {
       {/* Desktop header */}
       <header className="hidden md:flex items-center justify-between border-b bg-card px-6 py-3">
         <Link to="/" className="flex items-center gap-2">
-          <img src="/pwa-icon-192.png" alt="Elo Nutri" className="h-8 w-8 rounded-lg" />
+          <img src="/pwa-icon-192.png" alt="Elo Nutri" className="h-12 w-12 rounded-lg" />
           <span className="text-xl font-bold text-primary">Elo Nutri</span>
         </Link>
         <nav className="flex gap-1 items-center">
