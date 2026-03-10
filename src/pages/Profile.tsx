@@ -12,7 +12,8 @@ import { calculateBMI, getBMICategory, calculateBMR, calculateTDEE, calculateCal
 import { Link, useNavigate } from "react-router-dom";
 
 export default function Profile() {
-  const { user } = useAuth();
+  const { user, isAdmin, signOut } = useAuth();
+  const navigate = useNavigate();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
