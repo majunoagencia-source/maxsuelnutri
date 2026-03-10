@@ -121,18 +121,17 @@ export default function Dashboard() {
           className="mt-2 gap-2"
           onClick={async () => {
             try {
-              const names = await caches.keys();
-              await Promise.all(names.map(n => caches.delete(n)));
               if ("serviceWorker" in navigator) {
                 const regs = await navigator.serviceWorker.getRegistrations();
                 for (const reg of regs) {
+                  await reg.update().catch(() => {});
                   if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
-                  await reg.update();
                 }
               }
-              window.location.reload();
+              // Soft reload - don't nuke all caches on iOS to prevent white screen
+              window.location.href = window.location.origin + "/";
             } catch {
-              window.location.reload();
+              window.location.href = window.location.origin + "/";
             }
           }}
         >
