@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Camera } from "lucide-react";
+import { Camera, Shield, Settings, LogOut } from "lucide-react";
 import { calculateBMI, getBMICategory, calculateBMR, calculateTDEE, calculateCalorieGoal, goalLabels, activityLabels } from "@/lib/calculations";
+import { Link, useNavigate } from "react-router-dom";
 
 export default function Profile() {
-  const { user } = useAuth();
+  const { user, isAdmin, signOut } = useAuth();
+  const navigate = useNavigate();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -261,6 +263,32 @@ export default function Profile() {
           </CardContent>
         </Card>
       )}
+
+      {/* Quick links - visible on mobile */}
+      <div className="space-y-2 md:hidden">
+        {isAdmin && (
+          <Button asChild variant="outline" className="w-full justify-start gap-2">
+            <Link to="/admin">
+              <Shield className="h-4 w-4" />
+              Painel Administrativo
+            </Link>
+          </Button>
+        )}
+        <Button asChild variant="outline" className="w-full justify-start gap-2">
+          <Link to="/settings">
+            <Settings className="h-4 w-4" />
+            Configurações
+          </Link>
+        </Button>
+        <Button
+          variant="destructive"
+          className="w-full justify-start gap-2"
+          onClick={async () => { await signOut(); navigate("/auth"); }}
+        >
+          <LogOut className="h-4 w-4" />
+          Sair da conta
+        </Button>
+      </div>
     </div>
   );
 }
