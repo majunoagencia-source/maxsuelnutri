@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate } from "react-router-dom";
@@ -16,7 +16,6 @@ export default function Auth() {
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -33,17 +32,6 @@ export default function Auth() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         navigate("/");
-      } else if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { name },
-            emailRedirectTo: window.location.origin,
-          },
-        });
-        if (error) throw error;
-        toast({ title: "Conta criada!", description: "Verifique seu e-mail para confirmar." });
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}/reset-password`,
@@ -62,23 +50,13 @@ export default function Auth() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-           <img src={logoEloNutri} alt="Elo Nutri" className="mx-auto h-36 w-36 mb-4" />
+          <img src={logoEloNutri} alt="Elo Nutri" className="mx-auto h-36 w-36 mb-4" />
           <CardDescription>
-            {mode === "login" && "Entre na sua conta"}
-            {mode === "signup" && "Crie sua conta gratuita"}
-            {mode === "forgot" && "Recupere sua senha"}
+            {mode === "login" ? "Entre na sua conta" : "Recupere sua senha"}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === "signup" && (
-              <Input
-                placeholder="Seu nome"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            )}
             <Input
               type="email"
               placeholder="E-mail"
@@ -86,7 +64,7 @@ export default function Auth() {
               onChange={(e) => setEmail(e.target.value)}
               required
             />
-            {mode !== "forgot" && (
+            {mode === "login" && (
               <Input
                 type="password"
                 placeholder="Senha"
@@ -101,8 +79,6 @@ export default function Auth() {
                 ? "Aguarde..."
                 : mode === "login"
                 ? "Entrar"
-                : mode === "signup"
-                ? "Criar conta"
                 : "Enviar e-mail"}
             </Button>
           </form>
@@ -119,9 +95,7 @@ export default function Auth() {
             onClick={async () => {
               const { error } = await supabase.auth.signInWithOAuth({
                 provider: "google",
-                options: {
-                  redirectTo: window.location.origin,
-                },
+                options: { redirectTo: window.location.origin },
               });
               if (error) toast({ title: "Erro", description: error.message, variant: "destructive" });
             }}
@@ -131,53 +105,16 @@ export default function Auth() {
           </Button>
 
           <div className="mt-4 space-y-2 text-center text-sm">
-            {mode === "login" && (
-              <>
-                <button onClick={() => setMode("forgot")} className="text-primary hover:underline block mx-auto">
-                  Esqueci minha senha
-                </button>
-                <p className="text-muted-foreground">
-                  Não tem conta?{" "}
-                  <button onClick={() => setMode("signup")} className="text-primary hover:underline">
-                    Criar conta
-                  </button>
-                </p>
-              </>
-            )}
-            {mode !== "login" && (
+            {mode === "login" ? (
+              <button onClick={() => setMode("forgot")} className="text-primary hover:underline block mx-auto">
+                Esqueci minha senha
+              </button>
+            ) : (
               <button onClick={() => setMode("login")} className="text-primary hover:underline">
                 Voltar ao login
               </button>
             )}
           </div>
-
-          <div className="relative my-4">
-            <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
-            <div className="relative flex justify-center text-xs uppercase"><span className="bg-card px-2 text-muted-foreground">ou</span></div>
-          </div>
-
-          <Button
-            type="button"
-            variant="ghost"
-            className="w-full text-muted-foreground"
-            disabled={submitting}
-            onClick={async () => {
-              setSubmitting(true);
-              try {
-                const { error } = await supabase.auth.signInAnonymously({
-                  options: { data: { name: "Visitante" } },
-                });
-                if (error) throw error;
-                navigate("/");
-              } catch (err: any) {
-                toast({ title: "Erro", description: err.message, variant: "destructive" });
-              } finally {
-                setSubmitting(false);
-              }
-            }}
-          >
-            Entrar como visitante
-          </Button>
         </CardContent>
       </Card>
     </div>
