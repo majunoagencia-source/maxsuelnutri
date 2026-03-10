@@ -117,6 +117,8 @@ export default function Dashboard() {
         <p className="text-muted-foreground">Como está seu dia hoje?</p>
       </div>
 
+      <OnboardingBanner />
+
       {/* Weight progress */}
       <Card>
         <CardHeader className="pb-2">
