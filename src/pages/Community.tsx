@@ -272,7 +272,7 @@ export default function Community() {
               {/* Image preview */}
               {newImagePreview && (
                 <div className="relative">
-                  <img src={newImagePreview} alt="Preview" className="w-full h-48 object-cover rounded-lg" />
+                  <img src={newImagePreview} alt="Preview" className="w-full max-h-64 object-contain rounded-lg bg-muted/30" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                   <Button size="icon" variant="destructive" className="absolute top-2 right-2 h-7 w-7"
                     onClick={() => { setNewImage(null); setNewImagePreview(null); }}>
                     <X className="h-3.5 w-3.5" />
