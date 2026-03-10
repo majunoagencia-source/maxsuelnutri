@@ -7,11 +7,11 @@
     <title>Elo Nutri - Saúde &amp; Bem-estar</title>
 
     <!-- Favicon -->
-    <link rel="icon" type="image/x-icon" href="/favicon.ico?v=6">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=6">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 
     <!-- Apple/iOS PWA -->
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=6">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Elo Nutri">
@@ -30,15 +30,86 @@
     <meta name="twitter:title" content="Elo Nutri - Saúde &amp; Bem-estar">
     <meta name="twitter:description" content="Elo Nutri - Acompanhe sua saúde, hábitos e evolução corporal. Registre alimentação, água, sono e atividades.">
     <meta name="twitter:image" content="/pwa-icon-512.png">
-    <script type="module" crossorigin src="/assets/index-zB3VpJ5K.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-CIf7rxPq.css">
-  <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script></head>
+    <script type="module" crossorigin src="/assets/index-ZPE_f4Cz.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DJv4QhFp.css">
+  <link rel="manifest" href="/manifest.webmanifest"></head>
   <body>
     <div id="root">
-      <div id="app-loader" style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:#f5faf8;">
+      <!-- Static loader shown until React mounts -->
+      <div id="app-loader" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;background:#f5faf8;font-family:system-ui,sans-serif;">
         <div style="width:2rem;height:2rem;border:4px solid #3a9e7e;border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;"></div>
+        <p style="margin-top:1rem;color:#3a9e7e;font-size:0.875rem;">Carregando...</p>
       </div>
       <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
     </div>
+
+
+    <!-- Boot protection: if the app hasn't rendered in 12s, something is broken -->
+    <script>
+      (function() {
+        var BOOT_TIMEOUT = 12000;
+        var RECOVERY_KEY = "elo-nutri-boot-fail-count";
+
+        var timer = setTimeout(function() {
+          // Check if React actually mounted (the loader should be gone)
+          var loader = document.getElementById("app-loader");
+          if (!loader) return; // App rendered fine
+
+          var failCount = parseInt(localStorage.getItem(RECOVERY_KEY) || "0", 10) + 1;
+          localStorage.setItem(RECOVERY_KEY, String(failCount));
+
+          console.error("[Boot] App failed to render in " + BOOT_TIMEOUT + "ms. Fail count: " + failCount);
+
+          if (failCount >= 2) {
+            // After 2 consecutive failures, auto-clear caches and SW
+            console.warn("[Boot] Auto-recovering: clearing caches and unregistering SW...");
+            localStorage.setItem(RECOVERY_KEY, "0");
+
+            var promises = [];
+
+            if ("caches" in window) {
+              promises.push(
+                caches.keys().then(function(names) {
+                  return Promise.all(names.map(function(n) { return caches.delete(n); }));
+                })
+              );
+            }
+
+            if ("serviceWorker" in navigator) {
+              promises.push(
+                navigator.serviceWorker.getRegistrations().then(function(regs) {
+                  return Promise.all(regs.map(function(r) { return r.unregister(); }));
+                })
+              );
+            }
+
+            Promise.all(promises).then(function() {
+              window.location.reload();
+            }).catch(function() {
+              window.location.reload();
+            });
+          } else {
+            // First failure: show error UI with manual recovery button
+            loader.innerHTML = '<div style="text-align:center;padding:2rem;">' +
+              '<p style="color:#333;font-size:1rem;margin-bottom:0.5rem;">😕 O app demorou para carregar</p>' +
+              '<p style="color:#666;font-size:0.875rem;margin-bottom:1.5rem;">Isso pode acontecer após uma atualização.</p>' +
+              '<button onclick="localStorage.setItem(\'' + RECOVERY_KEY + '\',\'2\');window.location.reload()" ' +
+              'style="background:#3a9e7e;color:#fff;border:none;padding:0.75rem 1.5rem;border-radius:0.5rem;font-size:0.875rem;cursor:pointer;">' +
+              'Tentar novamente</button></div>';
+          }
+        }, BOOT_TIMEOUT);
+
+        // When React mounts successfully, clear the fail counter and the timer
+        var observer = new MutationObserver(function() {
+          var loader = document.getElementById("app-loader");
+          if (!loader) {
+            clearTimeout(timer);
+            localStorage.setItem(RECOVERY_KEY, "0");
+            observer.disconnect();
+          }
+        });
+        observer.observe(document.getElementById("root"), { childList: true, subtree: true });
+      })();
+    </script>
   </body>
 </html>
