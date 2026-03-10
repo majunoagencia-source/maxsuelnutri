@@ -9,6 +9,9 @@ export function useUserPlan() {
   const [planType, setPlanType] = useState<PlanType>("free");
   const [loading, setLoading] = useState(true);
 
+  // Guest = created via "Entrar como visitante" with @guest.elonutri.app email
+  const isGuest = !!user?.email?.endsWith("@guest.elonutri.app");
+
   useEffect(() => {
     if (!user) {
       setPlanType("free");
@@ -32,7 +35,9 @@ export function useUserPlan() {
     fetchPlan();
   }, [user]);
 
-  const isVip = planType !== "free";
+  // VIP = any registered user who is NOT a guest
+  // Guests only get open lessons + recipes
+  const isVip = !isGuest;
 
-  return { planType, isVip, loading };
+  return { planType, isVip, isGuest, loading };
 }
