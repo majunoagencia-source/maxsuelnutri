@@ -111,7 +111,7 @@ export function Layout({ children }: { children: ReactNode }) {
         })}
       </nav>
 
-      <VipGateDialog open={vipDialogOpen} onOpenChange={setVipDialogOpen} />
+      
     </div>
   );
 }
