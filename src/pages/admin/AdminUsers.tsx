@@ -302,6 +302,12 @@ export default function AdminUsers() {
                     )}
                   </DialogContent>
                 </Dialog>
+                <Button size="icon" variant="ghost" title="Alterar senha" onClick={() => { setPasswordUser(u); setNewPassword(""); setShowPasswordDialog(true); }}>
+                  <KeyRound className="h-4 w-4 text-amber-500" />
+                </Button>
+                <Button size="icon" variant="ghost" title="Enviar link de redefinição" onClick={() => sendResetLink(u)}>
+                  <Mail className="h-4 w-4 text-blue-500" />
+                </Button>
                 <Button size="icon" variant="ghost" onClick={() => toggleActive(u)}>
                   {u.active ? <UserX className="h-4 w-4 text-destructive" /> : <UserCheck className="h-4 w-4 text-primary" />}
                 </Button>
