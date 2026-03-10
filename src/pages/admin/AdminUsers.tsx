@@ -30,6 +30,10 @@ export default function AdminUsers() {
   const [inviteName, setInviteName] = useState("");
   const [invitePlan, setInvitePlan] = useState("free");
   const [inviteRole, setInviteRole] = useState("student");
+  const [passwordUser, setPasswordUser] = useState<UserProfile | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [showPasswordDialog, setShowPasswordDialog] = useState(false);
+  const [passwordLoading, setPasswordLoading] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => { loadUsers(); }, []);
