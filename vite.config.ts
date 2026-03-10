@@ -5,7 +5,7 @@ import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
 
 // Cache version — bump to force icon refresh on all clients
-const CACHE_VERSION = "v4";
+const CACHE_VERSION = "v5";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
