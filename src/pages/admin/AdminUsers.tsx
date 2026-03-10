@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { logAdminAction } from "@/lib/adminLogger";
-import { Search, Eye, Edit, UserX, UserCheck, Trash2, UserPlus } from "lucide-react";
+import { Search, Eye, Edit, UserX, UserCheck, Trash2, UserPlus, KeyRound, Mail } from "lucide-react";
 import { Label } from "@/components/ui/label";
 
 interface UserProfile {
