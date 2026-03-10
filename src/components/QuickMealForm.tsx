@@ -220,7 +220,7 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
               <Camera className="h-3.5 w-3.5" /> Adicionar foto da refeição
             </Button>
           )}
-          <input ref={photoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoSelect} />
+          <input ref={photoRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoSelect} />
 
           {totals.calories > 0 && (
             <div className="bg-primary/5 border border-primary/20 rounded-lg p-2 text-center">
