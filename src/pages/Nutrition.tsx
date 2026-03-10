@@ -395,7 +395,7 @@ export default function Nutrition() {
 
           {/* Photo upload */}
           <div>
-            <input ref={fileInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoSelect} />
+            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoSelect} />
             <div className="flex gap-2">
               <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="gap-1.5">
                 <Camera className="h-3.5 w-3.5" /> Foto do prato
