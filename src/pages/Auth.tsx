@@ -62,8 +62,7 @@ export default function Auth() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-           <img src={logoEloNutri} alt="Elo Nutri" className="mx-auto h-24 w-24 mb-2" />
-           <CardTitle className="text-2xl">Elo Nutri</CardTitle>
+           <img src={logoEloNutri} alt="Elo Nutri" className="mx-auto h-36 w-36 mb-4" />
           <CardDescription>
             {mode === "login" && "Entre na sua conta"}
             {mode === "signup" && "Crie sua conta gratuita"}
