@@ -272,7 +272,7 @@ export default function Community() {
               {/* Image preview */}
               {newImagePreview && (
                 <div className="relative">
-                  <img src={newImagePreview} alt="Preview" className="w-full h-48 object-cover rounded-lg" />
+                  <img src={newImagePreview} alt="Preview" className="w-full max-h-64 object-contain rounded-lg bg-muted/30" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                   <Button size="icon" variant="destructive" className="absolute top-2 right-2 h-7 w-7"
                     onClick={() => { setNewImage(null); setNewImagePreview(null); }}>
                     <X className="h-3.5 w-3.5" />
@@ -333,7 +333,19 @@ export default function Community() {
 
                   {/* Post image */}
                   {post.image_url && (
-                    <img src={post.image_url} alt="Post" className="w-full rounded-lg object-cover max-h-72 sm:max-h-none sm:object-contain sm:bg-muted/30" />
+                    <div className="relative w-full rounded-lg overflow-hidden bg-muted/30">
+                      <img
+                        src={post.image_url}
+                        alt="Post"
+                        className="w-full max-h-[500px] object-contain mx-auto"
+                        loading="lazy"
+                        onError={(e) => {
+                          const img = e.target as HTMLImageElement;
+                          img.onerror = null;
+                          img.parentElement!.innerHTML = '<div class="flex items-center justify-center h-32 text-muted-foreground text-sm">📷 Imagem indisponível</div>';
+                        }}
+                      />
+                    </div>
                   )}
 
                   {/* Actions */}

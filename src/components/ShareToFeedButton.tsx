@@ -88,7 +88,7 @@ export function ShareToFeedButton({ activityType, defaultContent, metadata, phot
             {/* Image preview */}
             {imagePreview && (
               <div className="relative">
-                <img src={imagePreview} alt="Preview" className="w-full h-40 object-cover rounded-lg" />
+                <img src={imagePreview} alt="Preview" className="w-full max-h-48 object-contain rounded-lg bg-muted/30" />
                 <Button size="icon" variant="destructive" className="absolute top-1 right-1 h-6 w-6"
                   onClick={() => { setImagePreview(null); setImageFile(null); }}>
                   <X className="h-3 w-3" />
