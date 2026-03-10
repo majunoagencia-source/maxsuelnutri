@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { logAdminAction } from "@/lib/adminLogger";
-import { Search, Eye, Edit, UserX, UserCheck, Trash2, UserPlus } from "lucide-react";
+import { Search, Eye, Edit, UserX, UserCheck, Trash2, UserPlus, KeyRound, Mail } from "lucide-react";
 import { Label } from "@/components/ui/label";
 
 interface UserProfile {
@@ -30,6 +30,10 @@ export default function AdminUsers() {
   const [inviteName, setInviteName] = useState("");
   const [invitePlan, setInvitePlan] = useState("free");
   const [inviteRole, setInviteRole] = useState("student");
+  const [passwordUser, setPasswordUser] = useState<UserProfile | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [showPasswordDialog, setShowPasswordDialog] = useState(false);
+  const [passwordLoading, setPasswordLoading] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => { loadUsers(); }, []);
@@ -70,6 +74,54 @@ export default function AdminUsers() {
     await logAdminAction("delete", "user", userId);
     toast({ title: "Usuário removido" });
     loadUsers();
+  };
+
+  const updatePassword = async () => {
+    if (!passwordUser || !newPassword || newPassword.length < 6) {
+      toast({ title: "Senha deve ter no mínimo 6 caracteres", variant: "destructive" });
+      return;
+    }
+    setPasswordLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-user-password", {
+        body: { action: "update_password", userId: passwordUser.id, newPassword },
+      });
+      if (error || data?.error) {
+        toast({ title: "Erro", description: data?.error || error?.message, variant: "destructive" });
+      } else {
+        toast({ title: "Senha atualizada! ✅" });
+        await logAdminAction("update_password", "user", passwordUser.id);
+        setShowPasswordDialog(false);
+        setNewPassword("");
+      }
+    } catch {
+      toast({ title: "Erro ao atualizar senha", variant: "destructive" });
+    }
+    setPasswordLoading(false);
+  };
+
+  const sendResetLink = async (user: UserProfile) => {
+    // We need the user's email - fetch from auth via edge function
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-user-password", {
+        body: { action: "send_reset_link", email: "", userId: user.id },
+      });
+      // We don't have the email here directly, so let's use a prompt
+      const email = prompt("Digite o email do usuário para enviar o link de redefinição:");
+      if (!email) return;
+      
+      const res = await supabase.functions.invoke("admin-user-password", {
+        body: { action: "send_reset_link", email },
+      });
+      if (res.error || res.data?.error) {
+        toast({ title: "Erro", description: res.data?.error || res.error?.message, variant: "destructive" });
+      } else {
+        toast({ title: "Link enviado! ✅", description: `Email de redefinição enviado para ${email}` });
+        await logAdminAction("send_reset_link", "user", user.id, { email });
+      }
+    } catch {
+      toast({ title: "Erro ao enviar link", variant: "destructive" });
+    }
   };
 
   const inviteUser = async () => {
@@ -250,6 +302,12 @@ export default function AdminUsers() {
                     )}
                   </DialogContent>
                 </Dialog>
+                <Button size="icon" variant="ghost" title="Alterar senha" onClick={() => { setPasswordUser(u); setNewPassword(""); setShowPasswordDialog(true); }}>
+                  <KeyRound className="h-4 w-4 text-amber-500" />
+                </Button>
+                <Button size="icon" variant="ghost" title="Enviar link de redefinição" onClick={() => sendResetLink(u)}>
+                  <Mail className="h-4 w-4 text-blue-500" />
+                </Button>
                 <Button size="icon" variant="ghost" onClick={() => toggleActive(u)}>
                   {u.active ? <UserX className="h-4 w-4 text-destructive" /> : <UserCheck className="h-4 w-4 text-primary" />}
                 </Button>
@@ -262,6 +320,27 @@ export default function AdminUsers() {
         ))}
         {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-8">Nenhum usuário encontrado</p>}
       </div>
+
+      {/* Password Dialog */}
+      <Dialog open={showPasswordDialog} onOpenChange={setShowPasswordDialog}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Alterar Senha: {passwordUser?.name}</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label className="text-sm">Nova Senha (mín. 6 caracteres)</Label>
+              <Input
+                type="password"
+                placeholder="Digite a nova senha"
+                value={newPassword}
+                onChange={e => setNewPassword(e.target.value)}
+              />
+            </div>
+            <Button onClick={updatePassword} className="w-full" disabled={passwordLoading || newPassword.length < 6}>
+              <KeyRound className="h-4 w-4 mr-1" /> {passwordLoading ? "Salvando..." : "Atualizar Senha"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
