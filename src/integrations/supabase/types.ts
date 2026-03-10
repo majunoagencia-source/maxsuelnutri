@@ -276,49 +276,75 @@ export type Database = {
           approved: boolean
           avatar_url: string | null
           bio: string | null
+          city: string | null
           cover_url: string | null
           created_at: string
           display_name: string
+          facebook: string | null
           featured: boolean
           id: string
           instagram: string | null
+          phone: string | null
+          portfolio: string | null
           specialty: string | null
+          tagline: string | null
+          tiktok: string | null
+          twitter: string | null
           user_id: string
           website: string | null
+          youtube: string | null
         }
         Insert: {
           approved?: boolean
           avatar_url?: string | null
           bio?: string | null
+          city?: string | null
           cover_url?: string | null
           created_at?: string
           display_name: string
+          facebook?: string | null
           featured?: boolean
           id?: string
           instagram?: string | null
+          phone?: string | null
+          portfolio?: string | null
           specialty?: string | null
+          tagline?: string | null
+          tiktok?: string | null
+          twitter?: string | null
           user_id: string
           website?: string | null
+          youtube?: string | null
         }
         Update: {
           approved?: boolean
           avatar_url?: string | null
           bio?: string | null
+          city?: string | null
           cover_url?: string | null
           created_at?: string
           display_name?: string
+          facebook?: string | null
           featured?: boolean
           id?: string
           instagram?: string | null
+          phone?: string | null
+          portfolio?: string | null
           specialty?: string | null
+          tagline?: string | null
+          tiktok?: string | null
+          twitter?: string | null
           user_id?: string
           website?: string | null
+          youtube?: string | null
         }
         Relationships: []
       }
       community_posts: {
         Row: {
           activity_type: string
+          author_avatar: string | null
+          author_name: string | null
           content: string
           created_at: string
           featured: boolean
@@ -334,6 +360,8 @@ export type Database = {
         }
         Insert: {
           activity_type: string
+          author_avatar?: string | null
+          author_name?: string | null
           content: string
           created_at?: string
           featured?: boolean
@@ -349,6 +377,8 @@ export type Database = {
         }
         Update: {
           activity_type?: string
+          author_avatar?: string | null
+          author_name?: string | null
           content?: string
           created_at?: string
           featured?: boolean
@@ -976,6 +1006,30 @@ export type Database = {
         }
         Relationships: []
       }
+      newsletter_subscribers: {
+        Row: {
+          active: boolean
+          email: string
+          id: string
+          name: string | null
+          subscribed_at: string
+        }
+        Insert: {
+          active?: boolean
+          email: string
+          id?: string
+          name?: string | null
+          subscribed_at?: string
+        }
+        Update: {
+          active?: boolean
+          email?: string
+          id?: string
+          name?: string | null
+          subscribed_at?: string
+        }
+        Relationships: []
+      }
       post_comments: {
         Row: {
           content: string
@@ -1049,6 +1103,7 @@ export type Database = {
           image_url: string | null
           published: boolean
           slug: string | null
+          status: string
           tags: string[] | null
           title: string
           updated_at: string
@@ -1065,6 +1120,7 @@ export type Database = {
           image_url?: string | null
           published?: boolean
           slug?: string | null
+          status?: string
           tags?: string[] | null
           title: string
           updated_at?: string
@@ -1081,6 +1137,7 @@ export type Database = {
           image_url?: string | null
           published?: boolean
           slug?: string | null
+          status?: string
           tags?: string[] | null
           title?: string
           updated_at?: string
@@ -1342,17 +1399,23 @@ export type Database = {
           calories_per_serving: number | null
           carbs_per_serving: number | null
           category: string
+          chef_id: string | null
+          chef_tip: string | null
           created_at: string
           description: string | null
+          difficulty: string
           fat_per_serving: number | null
           goal: string
           id: string
           image_url: string | null
           is_premium: boolean
+          pinned: boolean
           prep_time_minutes: number
           protein_per_serving: number | null
           published: boolean
           servings: number
+          sponsored: boolean
+          status: string
           title: string
           video_url: string | null
         }
@@ -1360,17 +1423,23 @@ export type Database = {
           calories_per_serving?: number | null
           carbs_per_serving?: number | null
           category?: string
+          chef_id?: string | null
+          chef_tip?: string | null
           created_at?: string
           description?: string | null
+          difficulty?: string
           fat_per_serving?: number | null
           goal?: string
           id?: string
           image_url?: string | null
           is_premium?: boolean
+          pinned?: boolean
           prep_time_minutes?: number
           protein_per_serving?: number | null
           published?: boolean
           servings?: number
+          sponsored?: boolean
+          status?: string
           title: string
           video_url?: string | null
         }
@@ -1378,21 +1447,93 @@ export type Database = {
           calories_per_serving?: number | null
           carbs_per_serving?: number | null
           category?: string
+          chef_id?: string | null
+          chef_tip?: string | null
           created_at?: string
           description?: string | null
+          difficulty?: string
           fat_per_serving?: number | null
           goal?: string
           id?: string
           image_url?: string | null
           is_premium?: boolean
+          pinned?: boolean
           prep_time_minutes?: number
           protein_per_serving?: number | null
           published?: boolean
           servings?: number
+          sponsored?: boolean
+          status?: string
           title?: string
           video_url?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "recipes_chef_id_fkey"
+            columns: ["chef_id"]
+            isOneToOne: false
+            referencedRelation: "chef_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saved_chefs: {
+        Row: {
+          chef_id: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          chef_id: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          chef_id?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_chefs_chef_id_fkey"
+            columns: ["chef_id"]
+            isOneToOne: false
+            referencedRelation: "chef_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saved_editorial_posts: {
+        Row: {
+          created_at: string
+          id: string
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_editorial_posts_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       saved_posts: {
         Row: {
