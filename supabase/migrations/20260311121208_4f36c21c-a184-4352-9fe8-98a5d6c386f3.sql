@@ -1,0 +1,2 @@
+INSERT INTO lessons (course_id, title, description, video_url, video_provider, is_preview, position, status)
+VALUES ('ee9a036b-5ae6-45bc-9357-1b4a1ceaf4ea', 'Qual Combustível o Corpo Usa', 'Entenda qual combustível o corpo utiliza para gerar energia e como isso impacta sua saúde e desempenho.', 'https://youtu.be/mSAUsyPXVA0', 'youtube', true, 2, 'active');
