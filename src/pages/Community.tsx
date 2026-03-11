@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Heart, MessageCircle, Trophy, Users, Send, UserPlus, UserCheck, ImagePlus, X, Bookmark, BookmarkCheck } from "lucide-react";
+import { Heart, MessageCircle, Trophy, Users, Send, UserPlus, UserCheck, ImagePlus, X, Bookmark, BookmarkCheck, Reply, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -35,6 +35,14 @@ interface UserBadge {
 interface Comment {
   id: string; user_id: string; content: string; created_at: string;
   user_name: string; user_avatar: string | null;
+  parent_comment_id: string | null;
+  likes_count: number; user_liked: boolean;
+  replies?: Comment[];
+}
+
+interface MyProfile {
+  name: string;
+  avatar_url: string | null;
 }
 
 const activityIcons: Record<string, string> = {
@@ -55,7 +63,15 @@ export default function Community() {
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
   const [openComments, setOpenComments] = useState<Record<string, Comment[]>>({});
   const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
+  const [myProfile, setMyProfile] = useState<MyProfile | null>(null);
+  const [replyingTo, setReplyingTo] = useState<Record<string, { commentId: string; userName: string } | null>>({});
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const loadMyProfile = async () => {
+    if (!user) return;
+    const { data } = await supabase.from("profiles").select("name, avatar_url").eq("id", user.id).single();
+    if (data) setMyProfile(data);
+  };
 
   const loadFeed = async () => {
     if (!user) return;
@@ -86,13 +102,13 @@ export default function Community() {
       const profile = profileMap.get(p.user_id);
       return {
         ...p,
-        image_url: (p as any).image_url || null,
+        image_url: p.image_url || null,
         likes_count: likeCounts.get(p.id) || 0,
         comments_count: commentCounts.get(p.id) || 0,
         user_liked: userLikes.has(p.id),
         user_saved: savedSet.has(p.id),
-        user_name: profile?.name || "Usuário",
-        user_avatar: profile?.avatar_url || null,
+        user_name: profile?.name || p.author_name || "Usuário",
+        user_avatar: profile?.avatar_url || p.author_avatar || null,
       };
     }));
 
@@ -124,7 +140,7 @@ export default function Community() {
     if (data) setBadges(data as UserBadge[]);
   };
 
-  useEffect(() => { loadFeed(); loadChallenges(); loadBadges(); }, [user]);
+  useEffect(() => { loadMyProfile(); loadFeed(); loadChallenges(); loadBadges(); }, [user]);
 
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -155,9 +171,14 @@ export default function Community() {
     }
 
     await supabase.from("community_posts").insert({
-      user_id: user.id, activity_type: "general", content: newPost.trim() || "📷", visibility: "community",
+      user_id: user.id,
+      activity_type: "general",
+      content: newPost.trim() || "📷",
+      visibility: "community",
       image_url: imageUrl,
-    } as any);
+      author_name: myProfile?.name || "Usuário",
+      author_avatar: myProfile?.avatar_url || null,
+    });
     setNewPost("");
     setNewImage(null);
     setNewImagePreview(null);
@@ -189,15 +210,43 @@ export default function Community() {
   };
 
   const loadComments = async (postId: string) => {
+    if (!user) return;
     const { data } = await supabase.from("post_comments").select("*").eq("post_id", postId).order("created_at");
     if (!data) return;
     const uIds = [...new Set(data.map(c => c.user_id))];
     const { data: profiles } = await supabase.from("profiles").select("id, name, avatar_url").in("id", uIds);
     const pMap = new Map((profiles || []).map(p => [p.id, p]));
-    setOpenComments(prev => ({
-      ...prev,
-      [postId]: data.map(c => ({ ...c, user_name: pMap.get(c.user_id)?.name || "Usuário", user_avatar: pMap.get(c.user_id)?.avatar_url || null })),
+
+    // Load comment likes
+    const commentIds = data.map(c => c.id);
+    const { data: cLikes } = await supabase.from("comment_likes").select("comment_id, user_id").in("comment_id", commentIds);
+    const cLikeCounts = new Map<string, number>();
+    const userCLikes = new Set<string>();
+    (cLikes || []).forEach(l => {
+      cLikeCounts.set(l.comment_id, (cLikeCounts.get(l.comment_id) || 0) + 1);
+      if (l.user_id === user.id) userCLikes.add(l.comment_id);
+    });
+
+    const allComments: Comment[] = data.map(c => ({
+      ...c,
+      parent_comment_id: (c as any).parent_comment_id || null,
+      user_name: pMap.get(c.user_id)?.name || "Usuário",
+      user_avatar: pMap.get(c.user_id)?.avatar_url || null,
+      likes_count: cLikeCounts.get(c.id) || 0,
+      user_liked: userCLikes.has(c.id),
     }));
+
+    // Organize into threads: top-level + replies
+    const topLevel = allComments.filter(c => !c.parent_comment_id);
+    const repliesMap = new Map<string, Comment[]>();
+    allComments.filter(c => c.parent_comment_id).forEach(c => {
+      const arr = repliesMap.get(c.parent_comment_id!) || [];
+      arr.push(c);
+      repliesMap.set(c.parent_comment_id!, arr);
+    });
+    topLevel.forEach(c => { c.replies = repliesMap.get(c.id) || []; });
+
+    setOpenComments(prev => ({ ...prev, [postId]: topLevel }));
   };
 
   const toggleComments = (postId: string) => {
@@ -210,10 +259,37 @@ export default function Community() {
 
   const sendComment = async (postId: string) => {
     if (!user || !commentInputs[postId]?.trim()) return;
-    await supabase.from("post_comments").insert({ post_id: postId, user_id: user.id, content: commentInputs[postId].trim() });
+    const parentId = replyingTo[postId]?.commentId || null;
+    await supabase.from("post_comments").insert({
+      post_id: postId,
+      user_id: user.id,
+      content: commentInputs[postId].trim(),
+      ...(parentId ? { parent_comment_id: parentId } : {}),
+    } as any);
     setCommentInputs(prev => ({ ...prev, [postId]: "" }));
+    setReplyingTo(prev => ({ ...prev, [postId]: null }));
     loadComments(postId);
     loadFeed();
+  };
+
+  const toggleCommentLike = async (commentId: string, liked: boolean, postId: string) => {
+    if (!user) return;
+    if (liked) {
+      await supabase.from("comment_likes").delete().eq("comment_id", commentId).eq("user_id", user.id);
+    } else {
+      await supabase.from("comment_likes").insert({ comment_id: commentId, user_id: user.id });
+    }
+    loadComments(postId);
+  };
+
+  const startReply = (postId: string, commentId: string, userName: string) => {
+    setReplyingTo(prev => ({ ...prev, [postId]: { commentId, userName } }));
+    setCommentInputs(prev => ({ ...prev, [postId]: `@${userName} ` }));
+  };
+
+  const cancelReply = (postId: string) => {
+    setReplyingTo(prev => ({ ...prev, [postId]: null }));
+    setCommentInputs(prev => ({ ...prev, [postId]: "" }));
   };
 
   const toggleFollow = async (userId: string) => {
@@ -233,7 +309,6 @@ export default function Community() {
     loadChallenges();
   };
 
-  // Extract meal metadata for rich display
   const renderMealMeta = (post: Post) => {
     const meta = post.metadata;
     if (!meta || post.activity_type !== "meal") return null;
@@ -246,6 +321,47 @@ export default function Community() {
       </div>
     );
   };
+
+  const renderComment = (c: Comment, postId: string, isReply = false) => (
+    <div key={c.id} className={`flex gap-2 ${isReply ? "ml-8" : ""}`}>
+      <Avatar className="h-6 w-6 shrink-0">
+        <AvatarImage src={c.user_avatar || undefined} />
+        <AvatarFallback className="text-[10px]">{c.user_name.charAt(0).toUpperCase()}</AvatarFallback>
+      </Avatar>
+      <div className="flex-1 min-w-0">
+        <div className="bg-secondary rounded-lg px-3 py-1.5">
+          <p className="text-xs font-medium">{c.user_name}</p>
+          <p className="text-xs">{c.content}</p>
+        </div>
+        <div className="flex items-center gap-3 mt-0.5 px-1">
+          <span className="text-[10px] text-muted-foreground">
+            {formatDistanceToNow(new Date(c.created_at), { addSuffix: true, locale: ptBR })}
+          </span>
+          <button
+            onClick={() => toggleCommentLike(c.id, c.user_liked, postId)}
+            className={`flex items-center gap-1 text-[10px] transition-colors ${c.user_liked ? "text-primary font-semibold" : "text-muted-foreground hover:text-primary"}`}
+          >
+            <ThumbsUp className="h-3 w-3" />
+            {c.likes_count > 0 && c.likes_count}
+          </button>
+          {!isReply && (
+            <button
+              onClick={() => startReply(postId, c.id, c.user_name)}
+              className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-primary transition-colors"
+            >
+              <Reply className="h-3 w-3" /> Responder
+            </button>
+          )}
+        </div>
+        {/* Replies */}
+        {c.replies && c.replies.length > 0 && (
+          <div className="mt-1 space-y-1.5">
+            {c.replies.map(r => renderComment(r, postId, true))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -260,12 +376,13 @@ export default function Community() {
 
         {/* FEED */}
         <TabsContent value="feed" className="space-y-4 mt-4">
-          {/* Compose - Facebook style */}
+          {/* Compose */}
           <Card>
             <CardContent className="p-4 space-y-3">
               <div className="flex gap-3 items-start">
                 <Avatar className="h-9 w-9 mt-1">
-                  <AvatarFallback>Eu</AvatarFallback>
+                  <AvatarImage src={myProfile?.avatar_url || undefined} />
+                  <AvatarFallback>{myProfile?.name?.charAt(0)?.toUpperCase() || "Eu"}</AvatarFallback>
                 </Avatar>
                 <Textarea
                   placeholder="No que você está pensando? Compartilhe com a comunidade..."
@@ -276,7 +393,6 @@ export default function Community() {
                 />
               </div>
 
-              {/* Image preview */}
               {newImagePreview && (
                 <div className="relative">
                   <img src={newImagePreview} alt="Preview" className="w-full max-h-64 object-contain rounded-lg bg-muted/30" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
@@ -335,10 +451,8 @@ export default function Community() {
                   {/* Content */}
                   <p className="text-sm whitespace-pre-wrap">{post.content}</p>
 
-                  {/* Meal metadata */}
                   {renderMealMeta(post)}
 
-                  {/* Post image */}
                   {post.image_url && (
                     <div className="relative w-full rounded-lg overflow-hidden bg-muted/30">
                       <img
@@ -376,24 +490,35 @@ export default function Community() {
 
                   {/* Comments */}
                   {openComments[post.id] && (
-                    <div className="space-y-2 pt-2 border-t">
-                      {openComments[post.id].map(c => (
-                        <div key={c.id} className="flex gap-2">
-                          <Avatar className="h-6 w-6">
-                            <AvatarImage src={c.user_avatar || undefined} />
-                            <AvatarFallback className="text-[10px]">{c.user_name.charAt(0)}</AvatarFallback>
-                          </Avatar>
-                          <div className="bg-secondary rounded-lg px-3 py-1.5 flex-1">
-                            <p className="text-xs font-medium">{c.user_name}</p>
-                            <p className="text-xs">{c.content}</p>
-                          </div>
+                    <div className="space-y-2.5 pt-2 border-t">
+                      {openComments[post.id].map(c => renderComment(c, post.id))}
+
+                      {/* Reply indicator */}
+                      {replyingTo[post.id] && (
+                        <div className="flex items-center gap-2 px-2 py-1 bg-muted/50 rounded text-xs text-muted-foreground">
+                          <Reply className="h-3 w-3" />
+                          <span>Respondendo a <strong>{replyingTo[post.id]!.userName}</strong></span>
+                          <button onClick={() => cancelReply(post.id)} className="ml-auto text-destructive hover:text-destructive/80">
+                            <X className="h-3 w-3" />
+                          </button>
                         </div>
-                      ))}
+                      )}
+
                       <div className="flex gap-2">
-                        <Input placeholder="Comentar..." className="h-8 text-xs" value={commentInputs[post.id] || ""}
+                        <Avatar className="h-7 w-7 shrink-0">
+                          <AvatarImage src={myProfile?.avatar_url || undefined} />
+                          <AvatarFallback className="text-[10px]">{myProfile?.name?.charAt(0)?.toUpperCase() || "E"}</AvatarFallback>
+                        </Avatar>
+                        <Input
+                          placeholder={replyingTo[post.id] ? "Escreva sua resposta..." : "Comentar..."}
+                          className="h-8 text-xs flex-1"
+                          value={commentInputs[post.id] || ""}
                           onChange={e => setCommentInputs(prev => ({ ...prev, [post.id]: e.target.value }))}
-                          onKeyDown={e => e.key === "Enter" && sendComment(post.id)} />
-                        <Button size="sm" className="h-8" onClick={() => sendComment(post.id)}><Send className="h-3 w-3" /></Button>
+                          onKeyDown={e => e.key === "Enter" && sendComment(post.id)}
+                        />
+                        <Button size="sm" className="h-8" onClick={() => sendComment(post.id)}>
+                          <Send className="h-3 w-3" />
+                        </Button>
                       </div>
                     </div>
                   )}
