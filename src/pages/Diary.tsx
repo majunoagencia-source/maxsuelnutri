@@ -140,13 +140,36 @@ export default function Diary() {
     setPhotoPreview(URL.createObjectURL(file));
   };
 
+  const calcFoodNutrition = (food: any, qty: number, unit: string) => {
+    const unitToGrams: Record<string, number> = {
+      g: 1, kg: 1000, ml: 1, l: 1000,
+      unidade: -1, "porção": -1, colher: 15, "xícara": 240, fatia: 30, copo: 250,
+    };
+    const conv = unitToGrams[unit.toLowerCase().trim()];
+    let grams: number;
+    if (conv === undefined) grams = qty;
+    else if (conv === -1) grams = qty * (food.base_portion_g || 100);
+    else grams = qty * conv;
+    const factor = grams / 100;
+    return {
+      calories: Math.round((food.calories_per_100g || 0) * factor),
+      protein: parseFloat(((food.protein_per_100g || 0) * factor).toFixed(1)),
+      carbs: parseFloat(((food.carbs_per_100g || 0) * factor).toFixed(1)),
+      fat: parseFloat(((food.fat_per_100g || 0) * factor).toFixed(1)),
+      fiber: parseFloat(((food.fiber_per_100g || 0) * factor).toFixed(1)),
+      processing: food.processing_level || "natural",
+      glycemic: food.glycemic_impact || "low",
+      grams: Math.round(grams),
+    };
+  };
+
   const addMeal = async () => {
     if (!user || !mealDesc.trim()) return;
     const qty = parseFloat(mealQty) || 1;
     let cal = 0, p = 0, c = 0, f = 0, fi = 0, proc = "natural", glyc = "low";
     let quantityStr = `${qty} ${mealUnit}`;
     if (matchedFood) {
-      const n = calculateNutrition(matchedFood, qty, mealUnit);
+      const n = calcFoodNutrition(matchedFood, qty, mealUnit);
       cal = n.calories; p = n.protein; c = n.carbs; f = n.fat; fi = n.fiber;
       proc = n.processing; glyc = n.glycemic;
       quantityStr = `${qty} ${mealUnit} (~${n.grams}g)`;
