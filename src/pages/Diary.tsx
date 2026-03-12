@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Droplets, Moon, Timer, Scale, Plus, Trash2, Search, Camera } from "lucide-react";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
-import { findFood, calculateNutrition, calculateActivityCalories, activityLabels, intensityLabels, foodDatabase, FoodItem } from "@/lib/foodDatabase";
+import { calculateActivityCalories, activityLabels, intensityLabels } from "@/lib/foodDatabase";
 import { MacroPieChart } from "@/components/charts/MacroPieChart";
 import { MacroBarChart } from "@/components/charts/MacroBarChart";
 import { ShareToFeedButton } from "@/components/ShareToFeedButton";
