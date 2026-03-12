@@ -104,7 +104,7 @@ export default function Dashboard() {
 
   const cards = [
     { icon: Droplets, label: "Água", value: `${dayData.water_ml}ml`, sub: `${waterPct.toFixed(0)}%`, color: "text-wellness-blue", to: "/hydration" },
-    { icon: Moon, label: "Sono", value: lastSleepHours !== null ? `${lastSleepHours.toFixed(1)}h` : "—", sub: "última noite", color: "text-wellness-purple", to: "/sleep" },
+    { icon: Moon, label: "Sono", value: lastSleepHours !== null ? `${lastSleepHours.toFixed(1)}h` : "—", sub: "hoje", color: "text-wellness-purple", to: "/sleep" },
     { icon: Timer, label: "Jejum", value: activeFasting ? formatFastingTime() : "—", sub: activeFasting ? `${fastingPct.toFixed(0)}%` : "Inativo", color: "text-wellness-orange", to: "/fasting" },
     { icon: Flame, label: "Calorias", value: `${calories} kcal`, sub: "", color: "text-wellness-pink", to: "/diary" },
     { icon: Dumbbell, label: "Atividade", value: `${activityMin} min`, sub: "", color: "text-wellness-green", to: "/diary" },
