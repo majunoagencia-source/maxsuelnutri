@@ -34,9 +34,10 @@ export default function Diary() {
   const [mealDesc, setMealDesc] = useState("");
   const [mealQty, setMealQty] = useState("1");
   const [mealUnit, setMealUnit] = useState("porção");
-  const [matchedFood, setMatchedFood] = useState<FoodItem | null>(null);
-  const [suggestions, setSuggestions] = useState<FoodItem[]>([]);
+  const [matchedFood, setMatchedFood] = useState<any | null>(null);
+  const [suggestions, setSuggestions] = useState<any[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [searchingFood, setSearchingFood] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
@@ -47,16 +48,47 @@ export default function Diary() {
   const [userWeight, setUserWeight] = useState(70);
 
   const [saving, setSaving] = useState(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    const q = mealDesc.toLowerCase().trim();
-    if (q.length < 2) { setSuggestions([]); setMatchedFood(null); return; }
-    const matches = foodDatabase.filter(f =>
-      f.name.toLowerCase().includes(q) || f.aliases.some(a => a.includes(q) || q.includes(a))
-    ).slice(0, 5);
-    setSuggestions(matches);
-    setMatchedFood(findFood(q));
-  }, [mealDesc]);
+  const searchFoods = useCallback(async (query: string) => {
+    const q = query.trim();
+    if (q.length < 2) { setSuggestions([]); setMatchedFood(null); setSearchingFood(false); return; }
+    setSearchingFood(true);
+    try {
+      const { data } = await supabase
+        .from("foods")
+        .select("id, name, calories_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fiber_per_100g, base_portion_g, processing_level, glycemic_impact")
+        .ilike("name", `%${q}%`)
+        .limit(10);
+      if (data) {
+        const lower = q.toLowerCase();
+        const sorted = data.sort((a, b) => {
+          const aName = a.name.toLowerCase();
+          const bName = b.name.toLowerCase();
+          if (aName === lower) return -1;
+          if (bName === lower) return 1;
+          if (aName.startsWith(lower) && !bName.startsWith(lower)) return -1;
+          if (bName.startsWith(lower) && !aName.startsWith(lower)) return 1;
+          return aName.localeCompare(bName);
+        });
+        setSuggestions(sorted);
+      } else {
+        setSuggestions([]);
+      }
+    } catch {
+      setSuggestions([]);
+    } finally {
+      setSearchingFood(false);
+    }
+  }, []);
+
+  const handleMealDescChange = (value: string) => {
+    setMealDesc(value);
+    setMatchedFood(null);
+    setShowSuggestions(true);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => searchFoods(value), 300);
+  };
 
   useEffect(() => {
     if (!user) return;
