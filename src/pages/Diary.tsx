@@ -128,7 +128,7 @@ export default function Diary() {
     setSaving(false);
   };
 
-  const selectSuggestion = (food: FoodItem) => {
+  const selectSuggestion = (food: any) => {
     setMealDesc(food.name); setMatchedFood(food); setShowSuggestions(false);
     setMealUnit("porção"); setMealQty("1");
   };
