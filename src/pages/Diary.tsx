@@ -311,16 +311,27 @@ export default function Diary() {
 
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Nome do alimento..." value={mealDesc}
-              onChange={e => { setMealDesc(e.target.value); setShowSuggestions(true); }}
-              onFocus={() => setShowSuggestions(true)} className="pl-10" />
-            {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute z-10 top-full mt-1 w-full bg-card border rounded-lg shadow-lg max-h-40 overflow-y-auto">
-                {suggestions.map(s => (
-                  <button key={s.name} onClick={() => selectSuggestion(s)}
+            <Input placeholder="Buscar alimento..." value={mealDesc}
+              onChange={e => handleMealDescChange(e.target.value)}
+              onFocus={() => { setShowSuggestions(true); if (mealDesc.trim().length >= 2) searchFoods(mealDesc); }}
+              className="pl-10" />
+            {showSuggestions && (suggestions.length > 0 || searchingFood || (mealDesc.trim().length >= 2 && !searchingFood)) && (
+              <div className="absolute z-10 top-full mt-1 w-full bg-card border rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                {searchingFood && (
+                  <div className="flex items-center justify-center gap-2 py-3 text-xs text-muted-foreground">
+                    <Loader2 className="h-3 w-3 animate-spin" /> Buscando...
+                  </div>
+                )}
+                {!searchingFood && suggestions.length === 0 && mealDesc.trim().length >= 2 && (
+                  <div className="py-3 text-center text-xs text-muted-foreground">
+                    Nenhum alimento encontrado
+                  </div>
+                )}
+                {!searchingFood && suggestions.map(s => (
+                  <button key={s.id} onClick={() => selectSuggestion(s)}
                     className="w-full text-left px-3 py-2 hover:bg-secondary text-sm border-b last:border-0">
-                    <span className="font-medium">{s.name}</span>
-                    <span className="text-xs text-muted-foreground ml-2">{s.calories}kcal/100g</span>
+                    <div className="font-medium">{s.name}</div>
+                    <div className="text-xs text-muted-foreground">{s.calories_per_100g} kcal/100g • P: {s.protein_per_100g}g</div>
                   </button>
                 ))}
               </div>
