@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Droplets, Moon, Timer, Scale, Plus, Trash2, Search, Camera } from "lucide-react";
+import { Droplets, Moon, Timer, Scale, Plus, Trash2, Search, Camera, Loader2 } from "lucide-react";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { calculateActivityCalories, activityLabels, intensityLabels } from "@/lib/foodDatabase";
