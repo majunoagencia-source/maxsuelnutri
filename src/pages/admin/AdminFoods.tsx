@@ -35,6 +35,7 @@ export default function AdminFoods() {
   const [filtered, setFiltered] = useState<Food[]>([]);
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Food | null>(null);
   const [form, setForm] = useState({
@@ -50,8 +51,9 @@ export default function AdminFoods() {
     let r = foods;
     if (search) r = r.filter(f => f.name.toLowerCase().includes(search.toLowerCase()));
     if (catFilter !== "all") r = r.filter(f => f.category === catFilter);
+    if (typeFilter !== "all") r = r.filter(f => (f.tags || []).includes(typeFilter));
     setFiltered(r);
-  }, [foods, search, catFilter]);
+  }, [foods, search, catFilter, typeFilter]);
 
   const load = async () => {
     const { data } = await supabase.from("foods").select("*").order("name");
