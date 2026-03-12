@@ -213,7 +213,7 @@ export default function Diary() {
   const deleteActivity = async (id: string) => { await supabase.from("activities").delete().eq("id", id); loadData(); };
 
   const mealLabels: Record<string, string> = { breakfast: "Café da manhã", lunch: "Almoço", dinner: "Jantar", snack: "Lanche" };
-  const mealPreview = matchedFood ? calculateNutrition(matchedFood, parseFloat(mealQty) || 1, mealUnit) : null;
+  const mealPreview = matchedFood ? calcFoodNutrition(matchedFood, parseFloat(mealQty) || 1, mealUnit) : null;
   const actCalPreview = actMin ? calculateActivityCalories(actType, parseInt(actMin) || 0, actIntensity, userWeight) : 0;
 
   const mealTotals = meals.reduce((acc, m) => ({
