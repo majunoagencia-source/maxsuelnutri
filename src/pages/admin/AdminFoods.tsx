@@ -25,15 +25,17 @@ interface Food {
   tags: string[];
 }
 
-const categories = ["cereais", "proteínas", "frutas", "legumes", "verduras", "laticínios", "gorduras", "bebidas", "doces", "industrializados", "outros"];
+const categories = ["cereais", "proteínas", "frutas", "legumes", "verduras", "laticínios", "gorduras", "bebidas", "doces", "industrializados", "bovino", "suíno", "frango", "cordeiro", "caça", "aves", "vísceras", "outros"];
 const processingLevels = ["natural", "minimamente_processado", "processado", "ultraprocessado"];
 const glycemicLevels = ["low", "medium", "high"];
+const foodTypes = ["corte", "órgão", "extremidade"];
 
 export default function AdminFoods() {
   const [foods, setFoods] = useState<Food[]>([]);
   const [filtered, setFiltered] = useState<Food[]>([]);
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Food | null>(null);
   const [form, setForm] = useState({
@@ -49,8 +51,9 @@ export default function AdminFoods() {
     let r = foods;
     if (search) r = r.filter(f => f.name.toLowerCase().includes(search.toLowerCase()));
     if (catFilter !== "all") r = r.filter(f => f.category === catFilter);
+    if (typeFilter !== "all") r = r.filter(f => (f.tags || []).includes(typeFilter));
     setFiltered(r);
-  }, [foods, search, catFilter]);
+  }, [foods, search, catFilter, typeFilter]);
 
   const load = async () => {
     const { data } = await supabase.from("foods").select("*").order("name");
@@ -114,8 +117,15 @@ export default function AdminFoods() {
         <Select value={catFilter} onValueChange={setCatFilter}>
           <SelectTrigger className="w-[160px]"><SelectValue placeholder="Categoria" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todas</SelectItem>
+            <SelectItem value="all">Todas categorias</SelectItem>
             {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={typeFilter} onValueChange={setTypeFilter}>
+          <SelectTrigger className="w-[160px]"><SelectValue placeholder="Tipo" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos tipos</SelectItem>
+            {foodTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
