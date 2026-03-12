@@ -25,10 +25,10 @@ interface Food {
   tags: string[];
 }
 
-const categories = ["cereais", "proteínas", "frutas", "legumes", "verduras", "laticínios", "gorduras", "bebidas", "doces", "industrializados", "bovino", "suíno", "frango", "cordeiro", "caça", "aves", "vísceras", "outros"];
+const categories = ["cereais", "proteínas", "frutas", "legumes", "verduras", "laticínios", "gorduras", "bebidas", "doces", "industrializados", "bovino", "suíno", "frango", "cordeiro", "caça", "aves", "vísceras", "raiz", "tubérculo", "folha", "vegetal", "outros"];
 const processingLevels = ["natural", "minimamente_processado", "processado", "ultraprocessado"];
 const glycemicLevels = ["low", "medium", "high"];
-const foodTypes = ["corte", "órgão", "extremidade"];
+const foodTypes = ["corte", "órgão", "extremidade", "raiz", "tubérculo", "folha", "talo", "bulbo"];
 
 export default function AdminFoods() {
   const [foods, setFoods] = useState<Food[]>([]);
