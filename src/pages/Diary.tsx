@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Droplets, Moon, Timer, Scale, Plus, Trash2, Search, Camera } from "lucide-react";
+import { Droplets, Moon, Timer, Scale, Plus, Trash2, Search, Camera, Loader2 } from "lucide-react";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
-import { findFood, calculateNutrition, calculateActivityCalories, activityLabels, intensityLabels, foodDatabase, FoodItem } from "@/lib/foodDatabase";
+import { calculateActivityCalories, activityLabels, intensityLabels } from "@/lib/foodDatabase";
 import { MacroPieChart } from "@/components/charts/MacroPieChart";
 import { MacroBarChart } from "@/components/charts/MacroBarChart";
 import { ShareToFeedButton } from "@/components/ShareToFeedButton";
@@ -34,9 +34,10 @@ export default function Diary() {
   const [mealDesc, setMealDesc] = useState("");
   const [mealQty, setMealQty] = useState("1");
   const [mealUnit, setMealUnit] = useState("porção");
-  const [matchedFood, setMatchedFood] = useState<FoodItem | null>(null);
-  const [suggestions, setSuggestions] = useState<FoodItem[]>([]);
+  const [matchedFood, setMatchedFood] = useState<any | null>(null);
+  const [suggestions, setSuggestions] = useState<any[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [searchingFood, setSearchingFood] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
@@ -47,16 +48,47 @@ export default function Diary() {
   const [userWeight, setUserWeight] = useState(70);
 
   const [saving, setSaving] = useState(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    const q = mealDesc.toLowerCase().trim();
-    if (q.length < 2) { setSuggestions([]); setMatchedFood(null); return; }
-    const matches = foodDatabase.filter(f =>
-      f.name.toLowerCase().includes(q) || f.aliases.some(a => a.includes(q) || q.includes(a))
-    ).slice(0, 5);
-    setSuggestions(matches);
-    setMatchedFood(findFood(q));
-  }, [mealDesc]);
+  const searchFoods = useCallback(async (query: string) => {
+    const q = query.trim();
+    if (q.length < 2) { setSuggestions([]); setMatchedFood(null); setSearchingFood(false); return; }
+    setSearchingFood(true);
+    try {
+      const { data } = await supabase
+        .from("foods")
+        .select("id, name, calories_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fiber_per_100g, base_portion_g, processing_level, glycemic_impact")
+        .ilike("name", `%${q}%`)
+        .limit(10);
+      if (data) {
+        const lower = q.toLowerCase();
+        const sorted = data.sort((a, b) => {
+          const aName = a.name.toLowerCase();
+          const bName = b.name.toLowerCase();
+          if (aName === lower) return -1;
+          if (bName === lower) return 1;
+          if (aName.startsWith(lower) && !bName.startsWith(lower)) return -1;
+          if (bName.startsWith(lower) && !aName.startsWith(lower)) return 1;
+          return aName.localeCompare(bName);
+        });
+        setSuggestions(sorted);
+      } else {
+        setSuggestions([]);
+      }
+    } catch {
+      setSuggestions([]);
+    } finally {
+      setSearchingFood(false);
+    }
+  }, []);
+
+  const handleMealDescChange = (value: string) => {
+    setMealDesc(value);
+    setMatchedFood(null);
+    setShowSuggestions(true);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => searchFoods(value), 300);
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -96,7 +128,7 @@ export default function Diary() {
     setSaving(false);
   };
 
-  const selectSuggestion = (food: FoodItem) => {
+  const selectSuggestion = (food: any) => {
     setMealDesc(food.name); setMatchedFood(food); setShowSuggestions(false);
     setMealUnit("porção"); setMealQty("1");
   };
@@ -108,13 +140,36 @@ export default function Diary() {
     setPhotoPreview(URL.createObjectURL(file));
   };
 
+  const calcFoodNutrition = (food: any, qty: number, unit: string) => {
+    const unitToGrams: Record<string, number> = {
+      g: 1, kg: 1000, ml: 1, l: 1000,
+      unidade: -1, "porção": -1, colher: 15, "xícara": 240, fatia: 30, copo: 250,
+    };
+    const conv = unitToGrams[unit.toLowerCase().trim()];
+    let grams: number;
+    if (conv === undefined) grams = qty;
+    else if (conv === -1) grams = qty * (food.base_portion_g || 100);
+    else grams = qty * conv;
+    const factor = grams / 100;
+    return {
+      calories: Math.round((food.calories_per_100g || 0) * factor),
+      protein: parseFloat(((food.protein_per_100g || 0) * factor).toFixed(1)),
+      carbs: parseFloat(((food.carbs_per_100g || 0) * factor).toFixed(1)),
+      fat: parseFloat(((food.fat_per_100g || 0) * factor).toFixed(1)),
+      fiber: parseFloat(((food.fiber_per_100g || 0) * factor).toFixed(1)),
+      processing: food.processing_level || "natural",
+      glycemic: food.glycemic_impact || "low",
+      grams: Math.round(grams),
+    };
+  };
+
   const addMeal = async () => {
     if (!user || !mealDesc.trim()) return;
     const qty = parseFloat(mealQty) || 1;
     let cal = 0, p = 0, c = 0, f = 0, fi = 0, proc = "natural", glyc = "low";
     let quantityStr = `${qty} ${mealUnit}`;
     if (matchedFood) {
-      const n = calculateNutrition(matchedFood, qty, mealUnit);
+      const n = calcFoodNutrition(matchedFood, qty, mealUnit);
       cal = n.calories; p = n.protein; c = n.carbs; f = n.fat; fi = n.fiber;
       proc = n.processing; glyc = n.glycemic;
       quantityStr = `${qty} ${mealUnit} (~${n.grams}g)`;
@@ -158,7 +213,7 @@ export default function Diary() {
   const deleteActivity = async (id: string) => { await supabase.from("activities").delete().eq("id", id); loadData(); };
 
   const mealLabels: Record<string, string> = { breakfast: "Café da manhã", lunch: "Almoço", dinner: "Jantar", snack: "Lanche" };
-  const mealPreview = matchedFood ? calculateNutrition(matchedFood, parseFloat(mealQty) || 1, mealUnit) : null;
+  const mealPreview = matchedFood ? calcFoodNutrition(matchedFood, parseFloat(mealQty) || 1, mealUnit) : null;
   const actCalPreview = actMin ? calculateActivityCalories(actType, parseInt(actMin) || 0, actIntensity, userWeight) : 0;
 
   const mealTotals = meals.reduce((acc, m) => ({
@@ -256,16 +311,27 @@ export default function Diary() {
 
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Nome do alimento..." value={mealDesc}
-              onChange={e => { setMealDesc(e.target.value); setShowSuggestions(true); }}
-              onFocus={() => setShowSuggestions(true)} className="pl-10" />
-            {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute z-10 top-full mt-1 w-full bg-card border rounded-lg shadow-lg max-h-40 overflow-y-auto">
-                {suggestions.map(s => (
-                  <button key={s.name} onClick={() => selectSuggestion(s)}
+            <Input placeholder="Buscar alimento..." value={mealDesc}
+              onChange={e => handleMealDescChange(e.target.value)}
+              onFocus={() => { setShowSuggestions(true); if (mealDesc.trim().length >= 2) searchFoods(mealDesc); }}
+              className="pl-10" />
+            {showSuggestions && (suggestions.length > 0 || searchingFood || (mealDesc.trim().length >= 2 && !searchingFood)) && (
+              <div className="absolute z-10 top-full mt-1 w-full bg-card border rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                {searchingFood && (
+                  <div className="flex items-center justify-center gap-2 py-3 text-xs text-muted-foreground">
+                    <Loader2 className="h-3 w-3 animate-spin" /> Buscando...
+                  </div>
+                )}
+                {!searchingFood && suggestions.length === 0 && mealDesc.trim().length >= 2 && (
+                  <div className="py-3 text-center text-xs text-muted-foreground">
+                    Nenhum alimento encontrado
+                  </div>
+                )}
+                {!searchingFood && suggestions.map(s => (
+                  <button key={s.id} onClick={() => selectSuggestion(s)}
                     className="w-full text-left px-3 py-2 hover:bg-secondary text-sm border-b last:border-0">
-                    <span className="font-medium">{s.name}</span>
-                    <span className="text-xs text-muted-foreground ml-2">{s.calories}kcal/100g</span>
+                    <div className="font-medium">{s.name}</div>
+                    <div className="text-xs text-muted-foreground">{s.calories_per_100g} kcal/100g • P: {s.protein_per_100g}g</div>
                   </button>
                 ))}
               </div>

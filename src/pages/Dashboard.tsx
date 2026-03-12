@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Droplets, Moon, Timer, Flame, Dumbbell, TrendingDown, Play, Zap, RefreshCw } from "lucide-react";
+import { Droplets, Moon, Timer, Flame, Dumbbell, TrendingDown, Play, Zap, History } from "lucide-react";
 import { DailySummary } from "@/components/DailySummary";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { QuickMealForm } from "@/components/QuickMealForm";
+import { QuickActivityForm } from "@/components/QuickActivityForm";
 import { OnboardingBanner } from "@/components/OnboardingBanner";
 
 interface Profile {
@@ -30,6 +31,10 @@ interface ActiveFasting {
   status: string;
 }
 
+function getToday() {
+  return new Date().toISOString().split("T")[0];
+}
+
 export default function Dashboard() {
   const { user } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -39,10 +44,13 @@ export default function Dashboard() {
   const [activeFasting, setActiveFasting] = useState<ActiveFasting | null>(null);
   const [fastingElapsed, setFastingElapsed] = useState(0);
   const [lastSleepHours, setLastSleepHours] = useState<number | null>(null);
+  const todayRef = useRef(getToday());
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     if (!user) return;
-    const today = new Date().toISOString().split("T")[0];
+    const today = getToday();
+    todayRef.current = today;
+
     const [profileRes, logRes, mealsRes, actRes, fastRes, sleepRes] = await Promise.all([
       supabase.from("profiles").select("name, current_weight, goal_weight").eq("id", user.id).single(),
       supabase.from("daily_logs").select("water_ml, sleep_hours, fasting_hours, weight").eq("user_id", user.id).eq("log_date", today).maybeSingle(),
@@ -58,9 +66,35 @@ export default function Dashboard() {
     setActivityMin(actRes.data?.reduce((s, a) => s + (a.duration_minutes || 0), 0) ?? 0);
     if (fastRes.data) setActiveFasting(fastRes.data as ActiveFasting); else setActiveFasting(null);
     setLastSleepHours(sleepRes.data ? Number(sleepRes.data.duration_hours) : null);
-  };
+  }, [user]);
 
-  useEffect(() => { fetchData(); }, [user]);
+  useEffect(() => { fetchData(); }, [fetchData]);
+
+  // Midnight detection: check every 30s if date changed
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const now = getToday();
+      if (now !== todayRef.current) {
+        todayRef.current = now;
+        fetchData();
+      }
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [fetchData]);
+
+  // Also re-fetch when app comes back to foreground
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        const now = getToday();
+        if (now !== todayRef.current) {
+          fetchData();
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, [fetchData]);
 
   // Fasting timer
   useEffect(() => {
@@ -81,10 +115,8 @@ export default function Dashboard() {
   const weightProgress = (() => {
     if (!currentWeight || !goalWeight || !startWeight) return 0;
     if (startWeight === goalWeight) return 100;
-    // Works for both loss (start > goal) and gain (start < goal)
     const totalChange = Math.abs(startWeight - goalWeight);
     const currentChange = Math.abs(startWeight - currentWeight);
-    // Only count progress in the right direction
     const isCorrectDirection = (goalWeight < startWeight && currentWeight <= startWeight) ||
                                (goalWeight > startWeight && currentWeight >= startWeight);
     if (!isCorrectDirection) return 0;
@@ -106,36 +138,19 @@ export default function Dashboard() {
     { icon: Droplets, label: "Água", value: `${dayData.water_ml}ml`, sub: `${waterPct.toFixed(0)}%`, color: "text-wellness-blue", to: "/hydration" },
     { icon: Moon, label: "Sono", value: lastSleepHours !== null ? `${lastSleepHours.toFixed(1)}h` : "—", sub: "hoje", color: "text-wellness-purple", to: "/sleep" },
     { icon: Timer, label: "Jejum", value: activeFasting ? formatFastingTime() : "—", sub: activeFasting ? `${fastingPct.toFixed(0)}%` : "Inativo", color: "text-wellness-orange", to: "/fasting" },
-    { icon: Flame, label: "Calorias", value: `${calories} kcal`, sub: "", color: "text-wellness-pink", to: "/diary" },
-    { icon: Dumbbell, label: "Atividade", value: `${activityMin} min`, sub: "", color: "text-wellness-green", to: "/diary" },
+    { icon: Flame, label: "Calorias", value: `${calories} kcal`, sub: "consumidas", color: "text-wellness-pink", to: "/diary" },
+    { icon: Dumbbell, label: "Atividade", value: `${activityMin} min`, sub: "exercício", color: "text-wellness-green", to: "/diary" },
   ];
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Olá, {profile?.name?.split(" ")[0] || "👋"}!</h1>
-        <p className="text-muted-foreground">Como está seu dia hoje?</p>
-        <Button
-          variant="outline"
-          size="sm"
-          className="mt-2 gap-2"
-          onClick={async () => {
-            try {
-              if ("serviceWorker" in navigator) {
-                const regs = await navigator.serviceWorker.getRegistrations();
-                for (const reg of regs) {
-                  await reg.update().catch(() => {});
-                  if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
-                }
-              }
-              // Soft reload - don't nuke all caches on iOS to prevent white screen
-              window.location.href = window.location.origin + "/";
-            } catch {
-              window.location.href = window.location.origin + "/";
-            }
-          }}
-        >
-          <RefreshCw className="h-4 w-4" /> Atualizar app
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Olá, {profile?.name?.split(" ")[0] || "👋"}!</h1>
+          <p className="text-muted-foreground text-sm">Resumo de hoje</p>
+        </div>
+        <Button asChild variant="outline" size="sm" className="gap-1.5">
+          <Link to="/diary"><History className="h-4 w-4" /> Histórico</Link>
         </Button>
       </div>
 
@@ -208,6 +223,9 @@ export default function Dashboard() {
 
       {/* Quick Meal Form */}
       <QuickMealForm onMealAdded={fetchData} />
+
+      {/* Quick Activity Form */}
+      <QuickActivityForm onActivityAdded={fetchData} />
 
       {/* Daily summary */}
       <DailySummary />
