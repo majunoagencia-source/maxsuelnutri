@@ -49,15 +49,15 @@ export default function Dashboard() {
       supabase.from("meals").select("calories").eq("user_id", user.id).eq("meal_date", today),
       supabase.from("activities").select("duration_minutes").eq("user_id", user.id).eq("activity_date", today),
       supabase.from("fasting_sessions").select("started_at, goal_hours, total_paused_seconds, status").eq("user_id", user.id).in("status", ["active", "paused"]).order("started_at", { ascending: false }).limit(1).maybeSingle(),
-      supabase.from("sleep_logs").select("duration_hours").eq("user_id", user.id).order("sleep_date", { ascending: false }).limit(1).maybeSingle(),
+      supabase.from("sleep_logs").select("duration_hours").eq("user_id", user.id).eq("sleep_date", today).maybeSingle(),
     ]);
 
     if (profileRes.data) setProfile(profileRes.data as Profile);
-    if (logRes.data) setDayData(logRes.data as DayData);
-    if (mealsRes.data) setCalories(mealsRes.data.reduce((s, m) => s + (m.calories || 0), 0));
-    if (actRes.data) setActivityMin(actRes.data.reduce((s, a) => s + (a.duration_minutes || 0), 0));
-    if (fastRes.data) setActiveFasting(fastRes.data as ActiveFasting);
-    if (sleepRes.data) setLastSleepHours(Number(sleepRes.data.duration_hours));
+    setDayData(logRes.data ? (logRes.data as DayData) : { water_ml: 0, sleep_hours: 0, fasting_hours: 0, weight: null });
+    setCalories(mealsRes.data?.reduce((s, m) => s + (m.calories || 0), 0) ?? 0);
+    setActivityMin(actRes.data?.reduce((s, a) => s + (a.duration_minutes || 0), 0) ?? 0);
+    if (fastRes.data) setActiveFasting(fastRes.data as ActiveFasting); else setActiveFasting(null);
+    setLastSleepHours(sleepRes.data ? Number(sleepRes.data.duration_hours) : null);
   };
 
   useEffect(() => { fetchData(); }, [user]);
