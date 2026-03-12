@@ -25,10 +25,18 @@ interface Food {
   tags: string[];
 }
 
-const categories = ["cereais", "proteínas", "frutas", "legumes", "verduras", "laticínios", "gorduras", "bebidas", "doces", "industrializados", "bovino", "suíno", "frango", "cordeiro", "caça", "aves", "vísceras", "raiz", "tubérculo", "folha", "vegetal", "outros"];
+const categories = [
+  "bovino","suíno","frango","peixe","frutos_do_mar","aves","vísceras","caça",
+  "raiz","tubérculo","folha","vegetal","fruta","grão","cereal","leguminosa",
+  "laticínio","ovo","oleaginosa","semente","bebida","industrializado","tempero","outros"
+];
+const foodTypes = [
+  "corte","órgão","extremidade","raiz","tubérculo","folha","talo","bulbo",
+  "fruto","grão","farinha","leite","queijo","iogurte","bebida","semente",
+  "castanha","tempero","processado"
+];
 const processingLevels = ["natural", "minimamente_processado", "processado", "ultraprocessado"];
 const glycemicLevels = ["low", "medium", "high"];
-const foodTypes = ["corte", "órgão", "extremidade", "raiz", "tubérculo", "folha", "talo", "bulbo"];
 
 export default function AdminFoods() {
   const [foods, setFoods] = useState<Food[]>([]);
@@ -36,6 +44,8 @@ export default function AdminFoods() {
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [calFilter, setCalFilter] = useState("all");
+  const [protFilter, setProtFilter] = useState("all");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Food | null>(null);
   const [form, setForm] = useState({
@@ -52,8 +62,18 @@ export default function AdminFoods() {
     if (search) r = r.filter(f => f.name.toLowerCase().includes(search.toLowerCase()));
     if (catFilter !== "all") r = r.filter(f => f.category === catFilter);
     if (typeFilter !== "all") r = r.filter(f => (f.tags || []).includes(typeFilter));
+    if (calFilter !== "all") {
+      if (calFilter === "low") r = r.filter(f => f.calories_per_100g <= 50);
+      else if (calFilter === "medium") r = r.filter(f => f.calories_per_100g > 50 && f.calories_per_100g <= 200);
+      else if (calFilter === "high") r = r.filter(f => f.calories_per_100g > 200);
+    }
+    if (protFilter !== "all") {
+      if (protFilter === "low") r = r.filter(f => f.protein_per_100g <= 5);
+      else if (protFilter === "medium") r = r.filter(f => f.protein_per_100g > 5 && f.protein_per_100g <= 20);
+      else if (protFilter === "high") r = r.filter(f => f.protein_per_100g > 20);
+    }
     setFiltered(r);
-  }, [foods, search, catFilter, typeFilter]);
+  }, [foods, search, catFilter, typeFilter, calFilter, protFilter]);
 
   const load = async () => {
     const { data } = await supabase.from("foods").select("*").order("name");
@@ -104,7 +124,7 @@ export default function AdminFoods() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">🍎 Gestão de Alimentos</h1>
-        <Button onClick={() => { setEditing(null); setForm({ name: "", category: "outros", calories_per_100g: 0, protein_per_100g: 0, carbs_per_100g: 0, fat_per_100g: 0, fiber_per_100g: 0, base_portion_g: 100, processing_level: "natural", glycemic_impact: "low", tags: [] }); setTagsInput(""); setShowForm(true); }}>
+        <Button onClick={() => { resetForm(); setShowForm(true); }}>
           <Plus className="h-4 w-4 mr-1" /> Novo Alimento
         </Button>
       </div>
@@ -112,7 +132,7 @@ export default function AdminFoods() {
       <div className="flex flex-wrap gap-3">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Buscar..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+          <Input placeholder="Buscar por nome..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
         </div>
         <Select value={catFilter} onValueChange={setCatFilter}>
           <SelectTrigger className="w-[160px]"><SelectValue placeholder="Categoria" /></SelectTrigger>
@@ -122,10 +142,28 @@ export default function AdminFoods() {
           </SelectContent>
         </Select>
         <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="w-[160px]"><SelectValue placeholder="Tipo" /></SelectTrigger>
+          <SelectTrigger className="w-[140px]"><SelectValue placeholder="Tipo" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos tipos</SelectItem>
             {foodTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={calFilter} onValueChange={setCalFilter}>
+          <SelectTrigger className="w-[150px]"><SelectValue placeholder="Calorias" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas calorias</SelectItem>
+            <SelectItem value="low">≤ 50 kcal</SelectItem>
+            <SelectItem value="medium">51–200 kcal</SelectItem>
+            <SelectItem value="high">&gt; 200 kcal</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={protFilter} onValueChange={setProtFilter}>
+          <SelectTrigger className="w-[150px]"><SelectValue placeholder="Proteína" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Toda proteína</SelectItem>
+            <SelectItem value="low">≤ 5g</SelectItem>
+            <SelectItem value="medium">6–20g</SelectItem>
+            <SelectItem value="high">&gt; 20g</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -174,10 +212,12 @@ export default function AdminFoods() {
           <Card key={f.id}>
             <CardContent className="flex items-center justify-between p-3">
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <p className="font-medium text-sm">{f.name}</p>
                   <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">{f.category}</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">{f.processing_level}</span>
+                  {(f.tags || []).map(t => (
+                    <span key={t} className="text-xs px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">{t}</span>
+                  ))}
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {f.calories_per_100g} kcal · P{f.protein_per_100g}g · C{f.carbs_per_100g}g · G{f.fat_per_100g}g · F{f.fiber_per_100g}g /100g
