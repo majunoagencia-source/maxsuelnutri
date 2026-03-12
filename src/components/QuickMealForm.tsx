@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,9 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, X, Search, Camera, Share2 } from "lucide-react";
+import { Plus, X, Search, Camera, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { foodDatabase, findFood, calculateNutrition, FoodItem } from "@/lib/foodDatabase";
 import { MacroPieChart } from "@/components/charts/MacroPieChart";
 import { MacroBarChart } from "@/components/charts/MacroBarChart";
 import { ShareToFeedButton } from "@/components/ShareToFeedButton";
@@ -25,8 +24,48 @@ const unitOptions = [
   { value: "xícara", label: "xícara" }, { value: "fatia", label: "fatia" },
 ];
 
+interface SupabaseFood {
+  id: string;
+  name: string;
+  calories_per_100g: number;
+  protein_per_100g: number;
+  carbs_per_100g: number;
+  fat_per_100g: number;
+  fiber_per_100g: number;
+  base_portion_g: number;
+  processing_level: string;
+  glycemic_impact: string;
+}
+
 interface IngredientEntry {
-  id: string; name: string; matchedFood: FoodItem | null; quantity: string; unit: string;
+  id: string;
+  name: string;
+  matchedFood: SupabaseFood | null;
+  quantity: string;
+  unit: string;
+}
+
+function calcNutrition(food: SupabaseFood, qty: number, unit: string) {
+  const unitToGrams: Record<string, number> = {
+    g: 1, kg: 1000, ml: 1, l: 1000,
+    unidade: -1, "porção": -1, porcao: -1,
+    colher: 15, "colher de sopa": 15, "colher de chá": 5,
+    "xícara": 240, xicara: 240, fatia: 30, copo: 250,
+  };
+  const conv = unitToGrams[unit.toLowerCase().trim()];
+  let grams: number;
+  if (conv === undefined) grams = qty;
+  else if (conv === -1) grams = qty * food.base_portion_g;
+  else grams = qty * conv;
+  const factor = grams / 100;
+  return {
+    calories: Math.round(food.calories_per_100g * factor),
+    protein: parseFloat((food.protein_per_100g * factor).toFixed(1)),
+    carbs: parseFloat((food.carbs_per_100g * factor).toFixed(1)),
+    fat: parseFloat((food.fat_per_100g * factor).toFixed(1)),
+    fiber: parseFloat((food.fiber_per_100g * factor).toFixed(1)),
+    grams: Math.round(grams),
+  };
 }
 
 let counter = 0;
@@ -41,25 +80,71 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
   const [mealTime, setMealTime] = useState("12:00");
   const [ingredients, setIngredients] = useState<IngredientEntry[]>([newIng()]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [suggestions, setSuggestions] = useState<FoodItem[]>([]);
+  const [suggestions, setSuggestions] = useState<SupabaseFood[]>([]);
+  const [searching, setSearching] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [lastSummary, setLastSummary] = useState<{ calories: number; protein: number; carbs: number; fat: number; fiber: number; items: string[]; photoUrl: string | null } | null>(null);
 
-  // Photo state
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const photoRef = useRef<HTMLInputElement>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
+  // Search Supabase with debounce
+  const searchFoods = useCallback(async (query: string) => {
+    const q = query.trim();
+    if (q.length < 2) { setSuggestions([]); setSearching(false); return; }
+    setSearching(true);
+    try {
+      const { data, error } = await supabase
+        .from("foods")
+        .select("id, name, calories_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, fiber_per_100g, base_portion_g, processing_level, glycemic_impact")
+        .ilike("name", `%${q}%`)
+        .limit(20);
+
+      if (error || !data) { setSuggestions([]); return; }
+
+      // Smart sort: exact > starts with > contains
+      const lower = q.toLowerCase();
+      const sorted = data.sort((a, b) => {
+        const aName = a.name.toLowerCase();
+        const bName = b.name.toLowerCase();
+        const aExact = aName === lower ? 0 : 1;
+        const bExact = bName === lower ? 0 : 1;
+        if (aExact !== bExact) return aExact - bExact;
+        const aStarts = aName.startsWith(lower) ? 0 : 1;
+        const bStarts = bName.startsWith(lower) ? 0 : 1;
+        if (aStarts !== bStarts) return aStarts - bStarts;
+        return aName.localeCompare(bName);
+      });
+
+      setSuggestions(sorted);
+    } catch {
+      setSuggestions([]);
+    } finally {
+      setSearching(false);
+    }
+  }, []);
+
+  const handleNameChange = useCallback((id: string, value: string) => {
+    setIngredients(p => p.map(i => i.id === id ? { ...i, name: value, matchedFood: null } : i));
+    setActiveId(id);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => searchFoods(value), 300);
+  }, [searchFoods]);
+
+  // Close dropdown on outside click
   useEffect(() => {
-    const active = ingredients.find(i => i.id === activeId);
-    if (!active) { setSuggestions([]); return; }
-    const q = active.name.toLowerCase().trim();
-    if (q.length < 2) { setSuggestions([]); return; }
-    setSuggestions(foodDatabase.filter(f =>
-      f.name.toLowerCase().includes(q) || f.aliases.some(a => a.includes(q) || q.includes(a))
-    ).slice(0, 5));
-  }, [ingredients, activeId]);
+    const handler = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setActiveId(null);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
 
   const updateIng = (id: string, u: Partial<IngredientEntry>) => setIngredients(p => p.map(i => i.id === id ? { ...i, ...u } : i));
   const removeIng = (id: string) => setIngredients(p => p.length <= 1 ? p : p.filter(i => i.id !== id));
@@ -68,7 +153,7 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
     let cal = 0, p = 0, c = 0, f = 0, fi = 0;
     for (const ing of ingredients) {
       if (!ing.matchedFood) continue;
-      const n = calculateNutrition(ing.matchedFood, parseFloat(ing.quantity) || 1, ing.unit);
+      const n = calcNutrition(ing.matchedFood, parseFloat(ing.quantity) || 1, ing.unit);
       cal += n.calories; p += n.protein; c += n.carbs; f += n.fat; fi += n.fiber;
     }
     return { calories: cal, protein: p, carbs: c, fat: f, fiber: fi };
@@ -100,7 +185,7 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
       items.push(ing.name.trim());
       const qty = parseFloat(ing.quantity) || 1;
       if (ing.matchedFood) {
-        const n = calculateNutrition(ing.matchedFood, qty, ing.unit);
+        const n = calcNutrition(ing.matchedFood, qty, ing.unit);
         totalCal += n.calories; totalP += n.protein; totalC += n.carbs; totalF += n.fat; totalFi += n.fiber;
         qtyParts.push(`${ing.name}: ${qty} ${ing.unit} (~${n.grams}g)`);
       } else {
@@ -108,7 +193,6 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
       }
     }
 
-    // Upload photo if selected
     let photoUrl: string | null = null;
     if (photoFile) {
       const ext = photoFile.name.split(".").pop() || "webp";
@@ -162,19 +246,35 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
             <div key={ing.id} className="rounded-lg border bg-muted/30 p-2.5 space-y-1.5">
               <div className="flex items-center gap-1.5">
                 <span className="text-xs font-bold text-muted-foreground w-4 shrink-0">{idx + 1}.</span>
-                <div className="relative flex-1">
+                <div className="relative flex-1" ref={activeId === ing.id ? dropdownRef : undefined}>
                   <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground" />
-                  <Input placeholder="Alimento..." value={ing.name}
-                    onChange={e => { updateIng(ing.id, { name: e.target.value, matchedFood: findFood(e.target.value) }); setActiveId(ing.id); }}
-                    onFocus={() => setActiveId(ing.id)}
+                  <Input placeholder="Buscar alimento..." value={ing.name}
+                    onChange={e => handleNameChange(ing.id, e.target.value)}
+                    onFocus={() => { setActiveId(ing.id); if (ing.name.trim().length >= 2) searchFoods(ing.name); }}
                     className="pl-7 h-8 text-sm" />
-                  {activeId === ing.id && suggestions.length > 0 && (
-                    <div className="absolute z-20 top-full mt-1 w-full bg-card border rounded-lg shadow-lg max-h-32 overflow-y-auto">
-                      {suggestions.map(s => (
-                        <button key={s.name} onClick={() => { updateIng(ing.id, { name: s.name, matchedFood: s, quantity: "1", unit: "porção" }); setActiveId(null); }}
-                          className="w-full text-left px-2.5 py-1.5 hover:bg-secondary text-xs border-b last:border-0">
-                          <span className="font-medium">{s.name}</span>
-                          <span className="text-muted-foreground ml-1">{s.calories}kcal</span>
+                  {activeId === ing.id && (suggestions.length > 0 || searching || (ing.name.trim().length >= 2 && !searching)) && (
+                    <div className="absolute z-20 top-full mt-1 w-full bg-card border rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                      {searching && (
+                        <div className="flex items-center justify-center gap-2 py-3 text-xs text-muted-foreground">
+                          <Loader2 className="h-3 w-3 animate-spin" /> Buscando...
+                        </div>
+                      )}
+                      {!searching && suggestions.length === 0 && ing.name.trim().length >= 2 && (
+                        <div className="py-3 text-center text-xs text-muted-foreground">
+                          Nenhum alimento encontrado
+                        </div>
+                      )}
+                      {!searching && suggestions.map(s => (
+                        <button key={s.id} onClick={() => {
+                          updateIng(ing.id, { name: s.name, matchedFood: s, quantity: "1", unit: "porção" });
+                          setActiveId(null);
+                          setSuggestions([]);
+                        }}
+                          className="w-full text-left px-2.5 py-2 hover:bg-secondary text-xs border-b last:border-0 transition-colors">
+                          <div className="font-medium">{s.name}</div>
+                          <div className="text-muted-foreground">
+                            {s.calories_per_100g} kcal • P: {s.protein_per_100g}g
+                          </div>
                         </button>
                       ))}
                     </div>
@@ -196,8 +296,8 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
               </div>
               {ing.matchedFood && (
                 <div className="flex gap-1 flex-wrap">
-                  <Badge variant="secondary" className="text-[9px]">{calculateNutrition(ing.matchedFood, parseFloat(ing.quantity) || 1, ing.unit).calories} kcal</Badge>
-                  <Badge variant="secondary" className="text-[9px]">P:{calculateNutrition(ing.matchedFood, parseFloat(ing.quantity) || 1, ing.unit).protein.toFixed(0)}g</Badge>
+                  <Badge variant="secondary" className="text-[9px]">{calcNutrition(ing.matchedFood, parseFloat(ing.quantity) || 1, ing.unit).calories} kcal</Badge>
+                  <Badge variant="secondary" className="text-[9px]">P:{calcNutrition(ing.matchedFood, parseFloat(ing.quantity) || 1, ing.unit).protein.toFixed(0)}g</Badge>
                 </div>
               )}
             </div>
@@ -206,7 +306,6 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
             <Plus className="h-3 w-3" /> Ingrediente
           </Button>
 
-          {/* Photo section */}
           {photoPreview ? (
             <div className="relative rounded-lg overflow-hidden bg-muted/30">
               <img src={photoPreview} alt="Foto da refeição" className="w-full max-h-48 object-contain mx-auto" />
@@ -263,7 +362,6 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
               <MacroPieChart protein={lastSummary.protein} carbs={lastSummary.carbs} fat={lastSummary.fat} size={100} />
               <MacroBarChart protein={lastSummary.protein} carbs={lastSummary.carbs} fat={lastSummary.fat} fiber={lastSummary.fiber} calories={lastSummary.calories} />
 
-              {/* Share to community */}
               <ShareToFeedButton
                 activityType="meal"
                 defaultContent={`${mealTypeLabels[mealType]}: ${lastSummary.items.join(", ")} 🔥 ${lastSummary.calories} kcal`}
