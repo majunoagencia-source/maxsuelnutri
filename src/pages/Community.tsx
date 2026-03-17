@@ -14,6 +14,8 @@ import { Heart, MessageCircle, Trophy, Users, Send, UserPlus, UserCheck, ImagePl
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { PostReactions } from "@/components/community/PostReactions";
+import { WeeklyRanking } from "@/components/community/WeeklyRanking";
 
 interface Post {
   id: string; user_id: string; activity_type: string; content: string;
