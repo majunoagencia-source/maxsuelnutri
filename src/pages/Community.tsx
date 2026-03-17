@@ -22,6 +22,7 @@ interface Post {
   created_at: string; likes_count: number; comments_count: number;
   user_liked: boolean; user_saved: boolean; user_name: string; user_avatar: string | null;
   image_url: string | null; metadata: any;
+  reactions: { reaction_type: string; count: number; user_reacted: boolean }[];
 }
 
 interface Challenge {
