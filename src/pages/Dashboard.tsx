@@ -10,6 +10,11 @@ import { Button } from "@/components/ui/button";
 import { QuickMealForm } from "@/components/QuickMealForm";
 import { QuickActivityForm } from "@/components/QuickActivityForm";
 import { OnboardingBanner } from "@/components/OnboardingBanner";
+import { DailyScoreWidget } from "@/components/dashboard/DailyScoreWidget";
+import { StreakCounter } from "@/components/dashboard/StreakCounter";
+import { WeeklyInsights } from "@/components/dashboard/WeeklyInsights";
+import { RecipeSuggestions } from "@/components/dashboard/RecipeSuggestions";
+import { useBadgeChecker } from "@/hooks/useBadgeChecker";
 
 interface Profile {
   name: string;
@@ -142,6 +147,9 @@ export default function Dashboard() {
     { icon: Dumbbell, label: "Atividade", value: `${activityMin} min`, sub: "exercício", color: "text-wellness-green", to: "/diary" },
   ];
 
+  // Auto-check badges
+  useBadgeChecker();
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -155,6 +163,12 @@ export default function Dashboard() {
       </div>
 
       <OnboardingBanner />
+
+      {/* Daily Score */}
+      <DailyScoreWidget />
+
+      {/* Streak */}
+      <StreakCounter />
 
       {/* Weight progress */}
       <Card>
@@ -229,6 +243,12 @@ export default function Dashboard() {
 
       {/* Daily summary */}
       <DailySummary />
+
+      {/* Weekly Insights */}
+      <WeeklyInsights />
+
+      {/* Recipe Suggestions */}
+      <RecipeSuggestions />
 
       {/* Quick actions */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

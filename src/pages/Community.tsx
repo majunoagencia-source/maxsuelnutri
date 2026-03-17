@@ -14,12 +14,15 @@ import { Heart, MessageCircle, Trophy, Users, Send, UserPlus, UserCheck, ImagePl
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { PostReactions } from "@/components/community/PostReactions";
+import { WeeklyRanking } from "@/components/community/WeeklyRanking";
 
 interface Post {
   id: string; user_id: string; activity_type: string; content: string;
   created_at: string; likes_count: number; comments_count: number;
   user_liked: boolean; user_saved: boolean; user_name: string; user_avatar: string | null;
   image_url: string | null; metadata: any;
+  reactions: { reaction_type: string; count: number; user_reacted: boolean }[];
 }
 
 interface Challenge {
@@ -84,22 +87,45 @@ export default function Community() {
     const profileMap = new Map((profiles || []).map(p => [p.id, p]));
 
     const postIds = postsData.map(p => p.id);
-    const { data: likes } = await supabase.from("post_likes").select("post_id, user_id").in("post_id", postIds);
-    const { data: comments } = await supabase.from("post_comments").select("post_id").in("post_id", postIds);
-    const { data: saves } = await supabase.from("saved_posts").select("post_id").eq("user_id", user.id);
+    const [likesRes, commentsRes, savesRes, reactionsRes] = await Promise.all([
+      supabase.from("post_likes").select("post_id, user_id").in("post_id", postIds),
+      supabase.from("post_comments").select("post_id").in("post_id", postIds),
+      supabase.from("saved_posts").select("post_id").eq("user_id", user.id),
+      supabase.from("post_reactions").select("post_id, user_id, reaction_type").in("post_id", postIds),
+    ]);
+
+    const likes = likesRes.data || [];
+    const comments = commentsRes.data || [];
+    const saves = savesRes.data || [];
+    const reactions = reactionsRes.data || [];
 
     const likeCounts = new Map<string, number>();
     const userLikes = new Set<string>();
-    (likes || []).forEach(l => {
+    likes.forEach(l => {
       likeCounts.set(l.post_id, (likeCounts.get(l.post_id) || 0) + 1);
       if (l.user_id === user.id) userLikes.add(l.post_id);
     });
     const commentCounts = new Map<string, number>();
-    (comments || []).forEach(c => { commentCounts.set(c.post_id, (commentCounts.get(c.post_id) || 0) + 1); });
-    const savedSet = new Set((saves || []).map(s => s.post_id));
+    comments.forEach(c => { commentCounts.set(c.post_id, (commentCounts.get(c.post_id) || 0) + 1); });
+    const savedSet = new Set(saves.map(s => s.post_id));
+
+    // Build reactions per post
+    const reactionsPerPost = new Map<string, Map<string, { count: number; userReacted: boolean }>>();
+    reactions.forEach(r => {
+      if (!reactionsPerPost.has(r.post_id)) reactionsPerPost.set(r.post_id, new Map());
+      const postReactions = reactionsPerPost.get(r.post_id)!;
+      if (!postReactions.has(r.reaction_type)) postReactions.set(r.reaction_type, { count: 0, userReacted: false });
+      const entry = postReactions.get(r.reaction_type)!;
+      entry.count++;
+      if (r.user_id === user.id) entry.userReacted = true;
+    });
 
     setPosts(postsData.map(p => {
       const profile = profileMap.get(p.user_id);
+      const postReactions = reactionsPerPost.get(p.id);
+      const reactionsList = postReactions
+        ? [...postReactions.entries()].map(([type, data]) => ({ reaction_type: type, count: data.count, user_reacted: data.userReacted }))
+        : [];
       return {
         ...p,
         image_url: p.image_url || null,
@@ -109,6 +135,7 @@ export default function Community() {
         user_saved: savedSet.has(p.id),
         user_name: profile?.name || p.author_name || "Usuário",
         user_avatar: profile?.avatar_url || p.author_avatar || null,
+        reactions: reactionsList,
       };
     }));
 
@@ -368,8 +395,9 @@ export default function Community() {
       <h1 className="text-2xl font-bold">👥 Comunidade</h1>
 
       <Tabs defaultValue="feed" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="feed">Feed</TabsTrigger>
+          <TabsTrigger value="ranking">Ranking</TabsTrigger>
           <TabsTrigger value="challenges">Desafios</TabsTrigger>
           <TabsTrigger value="badges">Conquistas</TabsTrigger>
         </TabsList>
@@ -469,6 +497,9 @@ export default function Community() {
                     </div>
                   )}
 
+                  {/* Reactions */}
+                  <PostReactions postId={post.id} reactions={post.reactions} onReactionChange={loadFeed} />
+
                   {/* Actions */}
                   <div className="flex items-center gap-4 pt-2 border-t">
                     <button onClick={() => toggleLike(post.id, post.user_liked)}
@@ -526,6 +557,11 @@ export default function Community() {
               </Card>
             ))
           )}
+        </TabsContent>
+
+        {/* RANKING */}
+        <TabsContent value="ranking" className="space-y-4 mt-4">
+          <WeeklyRanking />
         </TabsContent>
 
         {/* CHALLENGES */}
