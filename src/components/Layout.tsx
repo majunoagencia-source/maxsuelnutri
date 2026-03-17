@@ -19,6 +19,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { isAdmin, signOut } = useAuth();
   const { isVip } = useUserPlan();
+  useAutoDarkMode();
 
   const handleLogout = async () => {
     await signOut();
