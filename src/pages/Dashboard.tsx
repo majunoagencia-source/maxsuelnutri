@@ -244,6 +244,12 @@ export default function Dashboard() {
       {/* Daily summary */}
       <DailySummary />
 
+      {/* Weekly Insights */}
+      <WeeklyInsights />
+
+      {/* Recipe Suggestions */}
+      <RecipeSuggestions />
+
       {/* Quick actions */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Button asChild variant="outline" className="h-auto py-3 flex-col">
