@@ -1820,6 +1820,95 @@ export type Database = {
         }
         Relationships: []
       }
+      workout_blocks: {
+        Row: {
+          activity_type: string
+          block_order: number
+          calories_burned: number
+          created_at: string
+          duration_seconds: number
+          id: string
+          intensity: string
+          session_id: string
+        }
+        Insert: {
+          activity_type?: string
+          block_order?: number
+          calories_burned?: number
+          created_at?: string
+          duration_seconds?: number
+          id?: string
+          intensity?: string
+          session_id: string
+        }
+        Update: {
+          activity_type?: string
+          block_order?: number
+          calories_burned?: number
+          created_at?: string
+          duration_seconds?: number
+          id?: string
+          intensity?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_blocks_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "workout_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workout_sessions: {
+        Row: {
+          community_post_id: string | null
+          created_at: string
+          ended_at: string | null
+          id: string
+          notes: string | null
+          photo_url: string | null
+          started_at: string
+          status: string
+          total_calories: number
+          total_duration_seconds: number
+          user_id: string
+          workout_date: string
+          workout_type: string
+        }
+        Insert: {
+          community_post_id?: string | null
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          notes?: string | null
+          photo_url?: string | null
+          started_at?: string
+          status?: string
+          total_calories?: number
+          total_duration_seconds?: number
+          user_id: string
+          workout_date?: string
+          workout_type?: string
+        }
+        Update: {
+          community_post_id?: string | null
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          notes?: string | null
+          photo_url?: string | null
+          started_at?: string
+          status?: string
+          total_calories?: number
+          total_duration_seconds?: number
+          user_id?: string
+          workout_date?: string
+          workout_type?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
