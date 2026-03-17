@@ -395,8 +395,9 @@ export default function Community() {
       <h1 className="text-2xl font-bold">👥 Comunidade</h1>
 
       <Tabs defaultValue="feed" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="feed">Feed</TabsTrigger>
+          <TabsTrigger value="ranking">Ranking</TabsTrigger>
           <TabsTrigger value="challenges">Desafios</TabsTrigger>
           <TabsTrigger value="badges">Conquistas</TabsTrigger>
         </TabsList>
