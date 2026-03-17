@@ -25,6 +25,7 @@ import Recipes from "./pages/Recipes";
 import RecipeDetail from "./pages/RecipeDetail";
 import AdminRecipes from "./pages/AdminRecipes";
 import Community from "./pages/Community";
+import Workout from "./pages/Workout";
 import Courses from "./pages/Courses";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminModeration from "./pages/admin/AdminModeration";
