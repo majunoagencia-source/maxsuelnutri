@@ -66,6 +66,7 @@ export function WorkoutShareCard({ totalDuration, totalCalories, mainType, block
       {/* Shareable card */}
       <div
         ref={cardRef}
+        id="workout-share-card"
         className="rounded-2xl overflow-hidden shadow-2xl"
         style={{
           background: 'linear-gradient(145deg, hsl(160 55% 42%), hsl(160 55% 30%))',

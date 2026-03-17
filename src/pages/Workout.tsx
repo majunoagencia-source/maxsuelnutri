@@ -223,16 +223,42 @@ export default function Workout() {
   };
 
   const handleExternalShare = async () => {
-    const text = `🏆 Atividade concluída!\n⏱️ ${formatDurationShort(totalDuration)}\n🔥 ${totalCalories} kcal\n${INTENSITY_LABELS[mainType]}\n\n💪 #EloNutri`;
-    if (navigator.share) {
+    // Generate image from the share card and share it directly
+    setShowShareCard(true);
+    // Wait for the card to render
+    setTimeout(async () => {
+      const cardEl = document.getElementById('workout-share-card');
+      if (!cardEl) {
+        // Fallback to text
+        const text = `🏆 Atividade concluída!\n⏱️ ${formatDurationShort(totalDuration)}\n🔥 ${totalCalories} kcal\n${INTENSITY_LABELS[mainType]}\n\n💪 #EloNutri`;
+        const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank');
+        return;
+      }
       try {
-        await navigator.share({ title: 'Minha Atividade - Elo Nutri', text });
-      } catch { /* user cancelled */ }
-    } else {
-      // Fallback: WhatsApp link
-      const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
-      window.open(url, '_blank');
-    }
+        const html2canvas = (await import('html2canvas')).default;
+        const canvas = await html2canvas(cardEl, { scale: 2, useCORS: true, backgroundColor: null });
+        canvas.toBlob(async (blob) => {
+          if (!blob) return;
+          const file = new File([blob], 'elo-nutri-workout.png', { type: 'image/png' });
+          if (navigator.share && navigator.canShare?.({ files: [file] })) {
+            try {
+              await navigator.share({ files: [file], title: 'Minha Atividade - Elo Nutri' });
+            } catch { /* user cancelled */ }
+          } else {
+            // Fallback: download image
+            const link = document.createElement('a');
+            link.download = `elo-nutri-workout-${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+          }
+        }, 'image/png');
+      } catch {
+        const text = `🏆 Atividade concluída!\n⏱️ ${formatDurationShort(totalDuration)}\n🔥 ${totalCalories} kcal\n${INTENSITY_LABELS[mainType]}\n\n💪 #EloNutri`;
+        const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank');
+      }
+    }, 500);
   };
 
   const handleReset = () => {
