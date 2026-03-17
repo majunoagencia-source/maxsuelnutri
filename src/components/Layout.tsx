@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LayoutDashboard, BookOpen, TrendingUp, User, Shield, Users, GraduationCap, LogOut, Settings, UtensilsCrossed } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserPlan } from "@/hooks/useUserPlan";
+import { useAutoDarkMode } from "@/components/AutoDarkMode";
 
 const allNavItems = [
   { to: "/", icon: LayoutDashboard, label: "Dashboard" },
