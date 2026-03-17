@@ -497,6 +497,9 @@ export default function Community() {
                     </div>
                   )}
 
+                  {/* Reactions */}
+                  <PostReactions postId={post.id} reactions={post.reactions} onReactionChange={loadFeed} />
+
                   {/* Actions */}
                   <div className="flex items-center gap-4 pt-2 border-t">
                     <button onClick={() => toggleLike(post.id, post.user_liked)}
