@@ -66,6 +66,7 @@ export function WorkoutShareCard({ totalDuration, totalCalories, mainType, block
       {/* Shareable card */}
       <div
         ref={cardRef}
+        id="workout-share-card"
         className="rounded-2xl overflow-hidden shadow-2xl"
         style={{
           background: 'linear-gradient(145deg, hsl(160 55% 42%), hsl(160 55% 30%))',
@@ -82,9 +83,11 @@ export function WorkoutShareCard({ totalDuration, totalCalories, mainType, block
             <span className="text-[10px] text-muted-foreground">{dateStr}</span>
           </div>
 
-          {/* Photo */}
+          {/* Photo — square crop */}
           {photoUrl && (
-            <img src={photoUrl} alt="" className="w-full h-40 object-cover rounded-xl" />
+            <div className="w-full aspect-square overflow-hidden rounded-xl bg-muted/30">
+              <img src={photoUrl} alt="" className="w-full h-full object-cover rounded-xl" />
+            </div>
           )}
 
           {/* Title */}
