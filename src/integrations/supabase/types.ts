@@ -423,6 +423,35 @@ export type Database = {
         }
         Relationships: []
       }
+      course_favorites: {
+        Row: {
+          course_id: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_favorites_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       course_modules: {
         Row: {
           course_id: string
@@ -1316,6 +1345,7 @@ export type Database = {
           name: string
           plan_type: string
           sex: string | null
+          status: string
         }
         Insert: {
           active?: boolean
@@ -1333,6 +1363,7 @@ export type Database = {
           name?: string
           plan_type?: string
           sex?: string | null
+          status?: string
         }
         Update: {
           active?: boolean
@@ -1350,6 +1381,7 @@ export type Database = {
           name?: string
           plan_type?: string
           sex?: string | null
+          status?: string
         }
         Relationships: []
       }
