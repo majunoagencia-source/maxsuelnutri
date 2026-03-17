@@ -10,6 +10,11 @@ import { Button } from "@/components/ui/button";
 import { QuickMealForm } from "@/components/QuickMealForm";
 import { QuickActivityForm } from "@/components/QuickActivityForm";
 import { OnboardingBanner } from "@/components/OnboardingBanner";
+import { DailyScoreWidget } from "@/components/dashboard/DailyScoreWidget";
+import { StreakCounter } from "@/components/dashboard/StreakCounter";
+import { WeeklyInsights } from "@/components/dashboard/WeeklyInsights";
+import { RecipeSuggestions } from "@/components/dashboard/RecipeSuggestions";
+import { useBadgeChecker } from "@/hooks/useBadgeChecker";
 
 interface Profile {
   name: string;
