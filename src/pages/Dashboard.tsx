@@ -245,6 +245,9 @@ export default function Dashboard() {
           <Link to="/hydration">💧 Água</Link>
         </Button>
         <Button asChild variant="outline" className="h-auto py-3 flex-col">
+          <Link to="/workout">🏃 Treino</Link>
+        </Button>
+        <Button asChild variant="outline" className="h-auto py-3 flex-col">
           <Link to="/sleep">🌙 Sono</Link>
         </Button>
         <Button asChild variant="outline" className="h-auto py-3 flex-col">
