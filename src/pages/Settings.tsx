@@ -1,17 +1,33 @@
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
 import { LogOut, Shield, Moon, Sun, Download, RefreshCw } from "lucide-react";
 import { Link } from "react-router-dom";
+import { toggleDarkMode, setAutoDarkMode } from "@/components/AutoDarkMode";
 
 export default function Settings() {
   const { user, isAdmin, signOut } = useAuth();
   const navigate = useNavigate();
+  const [isDark, setIsDark] = useState(document.documentElement.classList.contains("dark"));
+  const [autoDark, setAutoDark] = useState(localStorage.getItem("auto-dark-mode") === "true");
 
   const handleLogout = async () => {
     await signOut();
     navigate("/auth");
+  };
+
+  const handleToggleDark = () => {
+    toggleDarkMode();
+    setIsDark(document.documentElement.classList.contains("dark"));
+  };
+
+  const handleAutoDark = (enabled: boolean) => {
+    setAutoDark(enabled);
+    setAutoDarkMode(enabled);
+    setIsDark(document.documentElement.classList.contains("dark"));
   };
 
   return (
@@ -36,6 +52,34 @@ export default function Settings() {
 
       <Card>
         <CardHeader>
+          <CardTitle className="text-base">Aparência</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              {isDark ? <Moon className="h-4 w-4 text-primary" /> : <Sun className="h-4 w-4 text-accent" />}
+              <div>
+                <p className="text-sm font-medium">Modo escuro</p>
+                <p className="text-[10px] text-muted-foreground">Ativar/desativar tema escuro</p>
+              </div>
+            </div>
+            <Switch checked={isDark} onCheckedChange={handleToggleDark} />
+          </div>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Moon className="h-4 w-4 text-wellness-purple" />
+              <div>
+                <p className="text-sm font-medium">Modo escuro automático</p>
+                <p className="text-[10px] text-muted-foreground">Ativa escuro das 20h às 6h</p>
+              </div>
+            </div>
+            <Switch checked={autoDark} onCheckedChange={handleAutoDark} />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle className="text-base">App</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -50,7 +94,6 @@ export default function Settings() {
             className="w-full justify-start gap-2"
             onClick={async () => {
               try {
-                // Clear all caches and unregister SW for a clean restart
                 if ("caches" in window) {
                   const names = await caches.keys();
                   await Promise.all(names.map(n => caches.delete(n)));

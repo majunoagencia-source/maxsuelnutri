@@ -559,6 +559,11 @@ export default function Community() {
           )}
         </TabsContent>
 
+        {/* RANKING */}
+        <TabsContent value="ranking" className="space-y-4 mt-4">
+          <WeeklyRanking />
+        </TabsContent>
+
         {/* CHALLENGES */}
         <TabsContent value="challenges" className="space-y-4 mt-4">
           {challenges.length === 0 ? (
