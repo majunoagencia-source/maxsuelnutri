@@ -93,9 +93,9 @@ export function WeeklyRanking() {
   if (ranking.length === 0) return null;
 
   const medalIcons = [
-    <Trophy className="h-5 w-5 text-yellow-500" />,
-    <Medal className="h-5 w-5 text-gray-400" />,
-    <Award className="h-5 w-5 text-amber-700" />,
+    <Trophy className="h-5 w-5 text-accent" />,
+    <Medal className="h-5 w-5 text-muted-foreground" />,
+    <Award className="h-5 w-5 text-wellness-orange" />,
   ];
 
   return (
