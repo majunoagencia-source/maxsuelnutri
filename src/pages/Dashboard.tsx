@@ -147,6 +147,9 @@ export default function Dashboard() {
     { icon: Dumbbell, label: "Atividade", value: `${activityMin} min`, sub: "exercício", color: "text-wellness-green", to: "/diary" },
   ];
 
+  // Auto-check badges
+  useBadgeChecker();
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -160,6 +163,12 @@ export default function Dashboard() {
       </div>
 
       <OnboardingBanner />
+
+      {/* Daily Score */}
+      <DailyScoreWidget />
+
+      {/* Streak */}
+      <StreakCounter />
 
       {/* Weight progress */}
       <Card>
