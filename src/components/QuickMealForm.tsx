@@ -85,6 +85,7 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
   const [searching, setSearching] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [lastSummary, setLastSummary] = useState<{ calories: number; protein: number; carbs: number; fat: number; fiber: number; items: string[]; photoUrl: string | null } | null>(null);
+  const [showMealCard, setShowMealCard] = useState(false);
 
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
