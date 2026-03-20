@@ -334,15 +334,17 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
         </CardContent>
       </Card>
 
-      <Dialog open={summaryOpen} onOpenChange={setSummaryOpen}>
-        <DialogContent className="max-w-sm">
+      <Dialog open={summaryOpen} onOpenChange={(v) => { setSummaryOpen(v); if (!v) setShowMealCard(false); }}>
+        <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle className="text-base">✅ Refeição Registrada!</DialogTitle></DialogHeader>
-          {lastSummary && (
+          {lastSummary && !showMealCard && (
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">{mealTypeLabels[mealType]}: <span className="font-medium text-foreground">{lastSummary.items.join(", ")}</span></p>
 
               {lastSummary.photoUrl && (
-                <img src={lastSummary.photoUrl} alt="Refeição" className="w-full max-h-40 object-contain rounded-lg bg-muted/30" />
+                <div className="w-full aspect-square overflow-hidden rounded-lg bg-muted/20">
+                  <img src={lastSummary.photoUrl} alt="Refeição" className="w-full h-full object-cover rounded-lg" />
+                </div>
               )}
 
               <div className="grid grid-cols-5 gap-1 text-center">
@@ -362,17 +364,34 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
               <MacroPieChart protein={lastSummary.protein} carbs={lastSummary.carbs} fat={lastSummary.fat} size={100} />
               <MacroBarChart protein={lastSummary.protein} carbs={lastSummary.carbs} fat={lastSummary.fat} fiber={lastSummary.fiber} calories={lastSummary.calories} />
 
-              <ShareToFeedButton
-                activityType="meal"
-                defaultContent={`${mealTypeLabels[mealType]}: ${lastSummary.items.join(", ")} 🔥 ${lastSummary.calories} kcal`}
-                metadata={{ calories: lastSummary.calories, protein: lastSummary.protein, carbs: lastSummary.carbs, fat: lastSummary.fat }}
-                photoUrl={lastSummary.photoUrl}
-                variant="outline"
-                size="default"
-              />
+              <div className="grid grid-cols-2 gap-2">
+                <ShareToFeedButton
+                  activityType="meal"
+                  defaultContent={`${mealTypeLabels[mealType]}: ${lastSummary.items.join(", ")} 🔥 ${lastSummary.calories} kcal`}
+                  metadata={{ calories: lastSummary.calories, protein: lastSummary.protein, carbs: lastSummary.carbs, fat: lastSummary.fat }}
+                  photoUrl={lastSummary.photoUrl}
+                  variant="outline"
+                  size="default"
+                />
+                <Button variant="outline" className="gap-1.5" onClick={() => setShowMealCard(true)}>
+                  <Share2 className="h-4 w-4" /> Card visual
+                </Button>
+              </div>
 
               <Button variant="outline" className="w-full" onClick={() => setSummaryOpen(false)}>Fechar</Button>
             </div>
+          )}
+          {lastSummary && showMealCard && (
+            <MealShareCard
+              mealType={mealType}
+              items={lastSummary.items}
+              calories={lastSummary.calories}
+              protein={lastSummary.protein}
+              carbs={lastSummary.carbs}
+              fat={lastSummary.fat}
+              photoUrl={lastSummary.photoUrl}
+              onClose={() => setShowMealCard(false)}
+            />
           )}
         </DialogContent>
       </Dialog>
