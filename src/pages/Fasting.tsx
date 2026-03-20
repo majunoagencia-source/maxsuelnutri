@@ -4,10 +4,11 @@ import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Timer, Play, Pause, Square, Clock, Flame, Brain, Zap, Heart, Shield } from "lucide-react";
+import { Timer, Play, Pause, Square, Clock, Flame, Brain, Zap, Heart, Shield, Share2 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { FastingShareCard } from "@/components/fasting/FastingShareCard";
 
 const GOAL_OPTIONS = [12, 14, 16, 18, 24];
 
@@ -38,12 +39,15 @@ export default function Fasting() {
   const [history, setHistory] = useState<FastingSession[]>([]);
   const [selectedGoal, setSelectedGoal] = useState(16);
   const [elapsed, setElapsed] = useState(0);
+  const [shareSession, setShareSession] = useState<FastingSession | null>(null);
+  const [userName, setUserName] = useState("");
 
   const loadData = useCallback(async () => {
     if (!user) return;
-    const [activeRes, histRes] = await Promise.all([
+    const [activeRes, histRes, profileRes] = await Promise.all([
       supabase.from("fasting_sessions").select("*").eq("user_id", user.id).in("status", ["active", "paused"]).order("started_at", { ascending: false }).limit(1).maybeSingle(),
       supabase.from("fasting_sessions").select("*").eq("user_id", user.id).in("status", ["completed", "cancelled"]).order("started_at", { ascending: false }).limit(10),
+      supabase.from("profiles").select("name").eq("id", user.id).single(),
     ]);
     if (activeRes.data) {
       setActiveSession(activeRes.data as FastingSession);
@@ -52,11 +56,11 @@ export default function Fasting() {
       setActiveSession(null);
     }
     if (histRes.data) setHistory(histRes.data as FastingSession[]);
+    if (profileRes.data) setUserName(profileRes.data.name || "");
   }, [user]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  // Real-time timer
   useEffect(() => {
     if (!activeSession || activeSession.status !== "active") {
       if (activeSession?.status === "paused") {
@@ -78,21 +82,14 @@ export default function Fasting() {
 
   const startFasting = async () => {
     if (!user) return;
-    const { error } = await supabase.from("fasting_sessions").insert({
-      user_id: user.id,
-      goal_hours: selectedGoal,
-      status: "active",
-    });
+    const { error } = await supabase.from("fasting_sessions").insert({ user_id: user.id, goal_hours: selectedGoal, status: "active" });
     if (error) toast({ title: "Erro", description: error.message, variant: "destructive" });
     else { toast({ title: "Jejum iniciado! 🕐" }); loadData(); }
   };
 
   const pauseFasting = async () => {
     if (!activeSession) return;
-    const { error } = await supabase.from("fasting_sessions").update({
-      status: "paused",
-      paused_at: new Date().toISOString(),
-    }).eq("id", activeSession.id);
+    const { error } = await supabase.from("fasting_sessions").update({ status: "paused", paused_at: new Date().toISOString() }).eq("id", activeSession.id);
     if (error) toast({ title: "Erro", description: error.message, variant: "destructive" });
     else loadData();
   };
@@ -100,11 +97,7 @@ export default function Fasting() {
   const resumeFasting = async () => {
     if (!activeSession || !activeSession.paused_at) return;
     const pausedSecs = Math.floor((Date.now() - new Date(activeSession.paused_at).getTime()) / 1000);
-    const { error } = await supabase.from("fasting_sessions").update({
-      status: "active",
-      paused_at: null,
-      total_paused_seconds: activeSession.total_paused_seconds + pausedSecs,
-    }).eq("id", activeSession.id);
+    const { error } = await supabase.from("fasting_sessions").update({ status: "active", paused_at: null, total_paused_seconds: activeSession.total_paused_seconds + pausedSecs }).eq("id", activeSession.id);
     if (error) toast({ title: "Erro", description: error.message, variant: "destructive" });
     else loadData();
   };
@@ -115,14 +108,21 @@ export default function Fasting() {
     if (activeSession.status === "paused" && activeSession.paused_at) {
       totalPaused += Math.floor((Date.now() - new Date(activeSession.paused_at).getTime()) / 1000);
     }
+    const endedAt = new Date().toISOString();
     const { error } = await supabase.from("fasting_sessions").update({
-      status: cancel ? "cancelled" : "completed",
-      ended_at: new Date().toISOString(),
-      paused_at: null,
-      total_paused_seconds: totalPaused,
+      status: cancel ? "cancelled" : "completed", ended_at: endedAt, paused_at: null, total_paused_seconds: totalPaused,
     }).eq("id", activeSession.id);
-    if (error) toast({ title: "Erro", description: error.message, variant: "destructive" });
-    else { toast({ title: cancel ? "Jejum cancelado" : "Jejum finalizado! ✅" }); loadData(); }
+    if (error) {
+      toast({ title: "Erro", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: cancel ? "Jejum cancelado" : "Jejum finalizado! ✅" });
+      if (!cancel) {
+        // Show share card
+        const dur = Math.floor((new Date(endedAt).getTime() - new Date(activeSession.started_at).getTime()) / 1000) - totalPaused;
+        setShareSession({ ...activeSession, ended_at: endedAt, total_paused_seconds: totalPaused, status: "completed" });
+      }
+      loadData();
+    }
   };
 
   const goalSecs = selectedGoal * 3600;
@@ -136,11 +136,29 @@ export default function Fasting() {
     return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
 
+  // Share card view
+  if (shareSession) {
+    const dur = shareSession.ended_at
+      ? Math.floor((new Date(shareSession.ended_at).getTime() - new Date(shareSession.started_at).getTime()) / 1000) - shareSession.total_paused_seconds
+      : elapsed;
+    return (
+      <div className="space-y-6">
+        <FastingShareCard
+          goalHours={shareSession.goal_hours}
+          totalElapsedSeconds={dur}
+          startedAt={shareSession.started_at}
+          endedAt={shareSession.ended_at || new Date().toISOString()}
+          userName={userName}
+          onClose={() => setShareSession(null)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">🕐 Jejum Intermitente</h1>
 
-      {/* Timer card */}
       <Card>
         <CardContent className="p-6 text-center space-y-4">
           {activeSession ? (
@@ -149,7 +167,7 @@ export default function Fasting() {
               <div className="text-5xl font-bold tabular-nums text-primary">{formatTime(elapsed)}</div>
               <Progress value={pct} className="h-4" />
               <p className="text-sm text-muted-foreground">{pct.toFixed(1)}% concluído</p>
-              <div className="flex gap-3 justify-center">
+              <div className="flex gap-3 justify-center flex-wrap">
                 {activeSession.status === "active" ? (
                   <Button variant="outline" onClick={pauseFasting}><Pause className="h-4 w-4 mr-1" /> Pausar</Button>
                 ) : (
@@ -223,11 +241,18 @@ export default function Fasting() {
                       {format(new Date(s.started_at), "dd/MM · HH:mm", { locale: ptBR })}
                     </p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-sm font-bold">{formatTime(dur)}</p>
-                    <span className={`text-[10px] font-medium ${s.status === "completed" ? "text-primary" : "text-destructive"}`}>
-                      {s.status === "completed" ? "✅ Concluído" : "❌ Cancelado"}
-                    </span>
+                  <div className="text-right flex items-center gap-2">
+                    <div>
+                      <p className="text-sm font-bold">{formatTime(dur)}</p>
+                      <span className={`text-[10px] font-medium ${s.status === "completed" ? "text-primary" : "text-destructive"}`}>
+                        {s.status === "completed" ? "✅ Concluído" : "❌ Cancelado"}
+                      </span>
+                    </div>
+                    {s.status === "completed" && (
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setShareSession(s)}>
+                        <Share2 className="h-4 w-4" />
+                      </Button>
+                    )}
                   </div>
                 </div>
               );
