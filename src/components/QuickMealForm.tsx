@@ -7,12 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, X, Search, Camera, Loader2 } from "lucide-react";
+import { Plus, X, Search, Camera, Loader2, Share2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { MacroPieChart } from "@/components/charts/MacroPieChart";
 import { MacroBarChart } from "@/components/charts/MacroBarChart";
 import { ShareToFeedButton } from "@/components/ShareToFeedButton";
 import { compressImage } from "@/lib/imageCompression";
+import { MealShareCard } from "@/components/meal/MealShareCard";
 
 const mealTypeLabels: Record<string, string> = {
   breakfast: "☕ Café da manhã", lunch: "🍛 Almoço", dinner: "🍽️ Jantar", snack: "🍎 Lanche",
