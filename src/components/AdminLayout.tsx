@@ -18,6 +18,7 @@ const adminNav = [
   { to: "/admin/challenges", icon: Trophy, label: "Desafios" },
   { to: "/admin/foods", icon: Apple, label: "Alimentos" },
   { to: "/admin/food-requests", icon: ClipboardList, label: "Solicitações" },
+  { to: "/admin/user-foods", icon: Package, label: "Alimentos Usuários" },
   { to: "/admin/ai-assistant", icon: Bot, label: "IA Assistente" },
   { to: "/admin/reports", icon: BarChart3, label: "Relatórios" },
   { to: "/admin/announcements", icon: Megaphone, label: "Comunicados" },
