@@ -278,8 +278,18 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
                         </div>
                       )}
                       {!searching && suggestions.length === 0 && ing.name.trim().length >= 2 && (
-                        <div className="py-3 text-center text-xs text-muted-foreground">
-                          Nenhum alimento encontrado
+                        <div className="py-3 px-2.5 space-y-2">
+                          <p className="text-xs text-muted-foreground text-center">Não encontrou "{ing.name.trim()}"?</p>
+                          <div className="flex gap-1.5">
+                            <button onClick={() => { setActiveId(null); setShowRecipeBuilder(true); }}
+                              className="flex-1 flex items-center justify-center gap-1 text-[10px] py-1.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+                              <ChefHat className="h-3 w-3" /> Montar Receita
+                            </button>
+                            <button onClick={() => { setActiveId(null); setShowFoodForm(true); }}
+                              className="flex-1 flex items-center justify-center gap-1 text-[10px] py-1.5 rounded bg-secondary text-secondary-foreground hover:bg-secondary/80 transition-colors">
+                              <Package className="h-3 w-3" /> Cadastrar Alimento
+                            </button>
+                          </div>
                         </div>
                       )}
                       {!searching && suggestions.map(s => (
