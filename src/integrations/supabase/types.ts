@@ -741,14 +741,17 @@ export type Database = {
           calories_per_100g: number
           carbs_per_100g: number
           category: string
+          confidence_score: number
           created_at: string
           fat_per_100g: number
           fiber_per_100g: number
+          food_type: string
           glycemic_impact: string
           id: string
           name: string
           processing_level: string
           protein_per_100g: number
+          source: string
           tags: string[] | null
           updated_at: string
         }
@@ -757,14 +760,17 @@ export type Database = {
           calories_per_100g?: number
           carbs_per_100g?: number
           category?: string
+          confidence_score?: number
           created_at?: string
           fat_per_100g?: number
           fiber_per_100g?: number
+          food_type?: string
           glycemic_impact?: string
           id?: string
           name: string
           processing_level?: string
           protein_per_100g?: number
+          source?: string
           tags?: string[] | null
           updated_at?: string
         }
@@ -773,14 +779,17 @@ export type Database = {
           calories_per_100g?: number
           carbs_per_100g?: number
           category?: string
+          confidence_score?: number
           created_at?: string
           fat_per_100g?: number
           fiber_per_100g?: number
+          food_type?: string
           glycemic_impact?: string
           id?: string
           name?: string
           processing_level?: string
           protein_per_100g?: number
+          source?: string
           tags?: string[] | null
           updated_at?: string
         }
@@ -1774,6 +1783,30 @@ export type Database = {
           },
         ]
       }
+      search_misses: {
+        Row: {
+          id: string
+          resolved: boolean
+          search_term: string
+          searched_at: string
+          user_id: string | null
+        }
+        Insert: {
+          id?: string
+          resolved?: boolean
+          search_term: string
+          searched_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          id?: string
+          resolved?: boolean
+          search_term?: string
+          searched_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       sleep_logs: {
         Row: {
           created_at: string
@@ -1830,6 +1863,181 @@ export type Database = {
           badge_name?: string
           earned_at?: string
           id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_foods: {
+        Row: {
+          admin_notes: string | null
+          base_portion_g: number
+          calories_per_100g: number
+          carbs_per_100g: number
+          category: string
+          confidence_score: number
+          created_at: string
+          fat_per_100g: number
+          fiber_per_100g: number
+          food_type: string
+          id: string
+          label_photo_url: string | null
+          name: string
+          portion_description: string | null
+          protein_per_100g: number
+          reviewed_at: string | null
+          reviewed_by: string | null
+          source: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          base_portion_g?: number
+          calories_per_100g?: number
+          carbs_per_100g?: number
+          category?: string
+          confidence_score?: number
+          created_at?: string
+          fat_per_100g?: number
+          fiber_per_100g?: number
+          food_type?: string
+          id?: string
+          label_photo_url?: string | null
+          name: string
+          portion_description?: string | null
+          protein_per_100g?: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          base_portion_g?: number
+          calories_per_100g?: number
+          carbs_per_100g?: number
+          category?: string
+          confidence_score?: number
+          created_at?: string
+          fat_per_100g?: number
+          fiber_per_100g?: number
+          food_type?: string
+          id?: string
+          label_photo_url?: string | null
+          name?: string
+          portion_description?: string | null
+          protein_per_100g?: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_recipe_ingredients: {
+        Row: {
+          created_at: string
+          food_id: string | null
+          food_name: string
+          id: string
+          quantity_g: number
+          recipe_id: string
+          user_food_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          food_id?: string | null
+          food_name?: string
+          id?: string
+          quantity_g?: number
+          recipe_id: string
+          user_food_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          food_id?: string | null
+          food_name?: string
+          id?: string
+          quantity_g?: number
+          recipe_id?: string
+          user_food_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_recipe_ingredients_food_id_fkey"
+            columns: ["food_id"]
+            isOneToOne: false
+            referencedRelation: "foods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_recipe_ingredients_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "user_recipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_recipe_ingredients_user_food_id_fkey"
+            columns: ["user_food_id"]
+            isOneToOne: false
+            referencedRelation: "user_foods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_recipes: {
+        Row: {
+          calories_per_serving: number
+          carbs_per_serving: number
+          confidence_score: number
+          created_at: string
+          fat_per_serving: number
+          fiber_per_serving: number
+          id: string
+          name: string
+          notes: string | null
+          photo_url: string | null
+          protein_per_serving: number
+          servings: number
+          status: string
+          total_weight_g: number
+          user_id: string
+        }
+        Insert: {
+          calories_per_serving?: number
+          carbs_per_serving?: number
+          confidence_score?: number
+          created_at?: string
+          fat_per_serving?: number
+          fiber_per_serving?: number
+          id?: string
+          name: string
+          notes?: string | null
+          photo_url?: string | null
+          protein_per_serving?: number
+          servings?: number
+          status?: string
+          total_weight_g?: number
+          user_id: string
+        }
+        Update: {
+          calories_per_serving?: number
+          carbs_per_serving?: number
+          confidence_score?: number
+          created_at?: string
+          fat_per_serving?: number
+          fiber_per_serving?: number
+          id?: string
+          name?: string
+          notes?: string | null
+          photo_url?: string | null
+          protein_per_serving?: number
+          servings?: number
+          status?: string
+          total_weight_g?: number
           user_id?: string
         }
         Relationships: []
