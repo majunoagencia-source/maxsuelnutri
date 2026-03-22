@@ -27,6 +27,7 @@ import AdminRecipes from "./pages/AdminRecipes";
 import Community from "./pages/Community";
 import Workout from "./pages/Workout";
 import Courses from "./pages/Courses";
+import MyFoodsPage from "./pages/MyFoodsPage";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminModeration from "./pages/admin/AdminModeration";
 import AdminCourses from "./pages/admin/AdminCourses";
@@ -38,6 +39,7 @@ import AdminAnnouncements from "./pages/admin/AdminAnnouncements";
 import AdminLogs from "./pages/admin/AdminLogs";
 import AdminSettings from "./pages/admin/AdminSettings";
 import AdminFoodRequests from "./pages/admin/AdminFoodRequests";
+import AdminUserFoods from "./pages/admin/AdminUserFoods";
 import NotFound from "./pages/NotFound";
 import Install from "./pages/Install";
 import PWAUpdatePrompt from "./components/PWAUpdatePrompt";
@@ -76,7 +78,7 @@ const App = () => (
             <Route path="/settings" element={<ProtectedRoute><Layout><Settings /></Layout></ProtectedRoute>} />
             <Route path="/community" element={<ProtectedRoute><Layout><Community /></Layout></ProtectedRoute>} />
             <Route path="/workout" element={<ProtectedRoute><Layout><Workout /></Layout></ProtectedRoute>} />
-
+            <Route path="/my-foods" element={<ProtectedRoute><Layout><MyFoodsPage /></Layout></ProtectedRoute>} />
             {/* Admin routes - separate layout */}
             <Route path="/admin" element={<ProtectedRoute adminOnly><AdminLayout><Admin /></AdminLayout></ProtectedRoute>} />
             <Route path="/admin/users" element={<ProtectedRoute adminOnly><AdminLayout><AdminUsers /></AdminLayout></ProtectedRoute>} />
@@ -91,6 +93,7 @@ const App = () => (
             <Route path="/admin/logs" element={<ProtectedRoute adminOnly><AdminLayout><AdminLogs /></AdminLayout></ProtectedRoute>} />
             <Route path="/admin/settings" element={<ProtectedRoute adminOnly><AdminLayout><AdminSettings /></AdminLayout></ProtectedRoute>} />
             <Route path="/admin/food-requests" element={<ProtectedRoute adminOnly><AdminLayout><AdminFoodRequests /></AdminLayout></ProtectedRoute>} />
+            <Route path="/admin/user-foods" element={<ProtectedRoute adminOnly><AdminLayout><AdminUserFoods /></AdminLayout></ProtectedRoute>} />
 
             <Route path="/communy" element={<Navigate to="/community" replace />} />
             <Route path="/comunidade" element={<Navigate to="/community" replace />} />

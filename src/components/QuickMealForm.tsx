@@ -7,13 +7,16 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, X, Search, Camera, Loader2, Share2 } from "lucide-react";
+import { Plus, X, Search, Camera, Loader2, Share2, ChefHat, Package } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { MacroPieChart } from "@/components/charts/MacroPieChart";
 import { MacroBarChart } from "@/components/charts/MacroBarChart";
 import { ShareToFeedButton } from "@/components/ShareToFeedButton";
 import { compressImage } from "@/lib/imageCompression";
 import { MealShareCard } from "@/components/meal/MealShareCard";
+import { RecipeBuilder } from "@/components/RecipeBuilder";
+import { RegisterFoodForm } from "@/components/RegisterFoodForm";
+
 
 const mealTypeLabels: Record<string, string> = {
   breakfast: "☕ Café da manhã", lunch: "🍛 Almoço", dinner: "🍽️ Jantar", snack: "🍎 Lanche",
@@ -86,6 +89,10 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [lastSummary, setLastSummary] = useState<{ calories: number; protein: number; carbs: number; fat: number; fiber: number; items: string[]; photoUrl: string | null } | null>(null);
   const [showMealCard, setShowMealCard] = useState(false);
+  const [showRecipeBuilder, setShowRecipeBuilder] = useState(false);
+  const [showFoodForm, setShowFoodForm] = useState(false);
+  const [lastSearchTerm, setLastSearchTerm] = useState("");
+  const [noResults, setNoResults] = useState(false);
 
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -97,8 +104,9 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
   // Search Supabase with debounce
   const searchFoods = useCallback(async (query: string) => {
     const q = query.trim();
-    if (q.length < 2) { setSuggestions([]); setSearching(false); return; }
+    if (q.length < 2) { setSuggestions([]); setSearching(false); setNoResults(false); return; }
     setSearching(true);
+    setNoResults(false);
     try {
       const { data, error } = await supabase
         .from("foods")
@@ -106,9 +114,8 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
         .ilike("name", `%${q}%`)
         .limit(20);
 
-      if (error || !data) { setSuggestions([]); return; }
+      if (error || !data) { setSuggestions([]); setNoResults(true); return; }
 
-      // Smart sort: exact > starts with > contains
       const lower = q.toLowerCase();
       const sorted = data.sort((a, b) => {
         const aName = a.name.toLowerCase();
@@ -123,12 +130,21 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
       });
 
       setSuggestions(sorted);
+      setLastSearchTerm(q);
+      if (sorted.length === 0) {
+        setNoResults(true);
+        // Log search miss
+        if (user) {
+          supabase.from("search_misses" as any).insert({ user_id: user.id, search_term: q } as any).then(() => {});
+        }
+      }
     } catch {
       setSuggestions([]);
+      setNoResults(true);
     } finally {
       setSearching(false);
     }
-  }, []);
+  }, [user]);
 
   const handleNameChange = useCallback((id: string, value: string) => {
     setIngredients(p => p.map(i => i.id === id ? { ...i, name: value, matchedFood: null } : i));
@@ -262,8 +278,18 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
                         </div>
                       )}
                       {!searching && suggestions.length === 0 && ing.name.trim().length >= 2 && (
-                        <div className="py-3 text-center text-xs text-muted-foreground">
-                          Nenhum alimento encontrado
+                        <div className="py-3 px-2.5 space-y-2">
+                          <p className="text-xs text-muted-foreground text-center">Não encontrou "{ing.name.trim()}"?</p>
+                          <div className="flex gap-1.5">
+                            <button onClick={() => { setActiveId(null); setShowRecipeBuilder(true); }}
+                              className="flex-1 flex items-center justify-center gap-1 text-[10px] py-1.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+                              <ChefHat className="h-3 w-3" /> Montar Receita
+                            </button>
+                            <button onClick={() => { setActiveId(null); setShowFoodForm(true); }}
+                              className="flex-1 flex items-center justify-center gap-1 text-[10px] py-1.5 rounded bg-secondary text-secondary-foreground hover:bg-secondary/80 transition-colors">
+                              <Package className="h-3 w-3" /> Cadastrar Alimento
+                            </button>
+                          </div>
                         </div>
                       )}
                       {!searching && suggestions.map(s => (
@@ -397,6 +423,21 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
           )}
         </DialogContent>
       </Dialog>
+
+      {showRecipeBuilder && (
+        <RecipeBuilder
+          onClose={() => setShowRecipeBuilder(false)}
+          onSaved={onMealAdded}
+          initialName={lastSearchTerm}
+        />
+      )}
+      {showFoodForm && (
+        <RegisterFoodForm
+          onClose={() => setShowFoodForm(false)}
+          onSaved={onMealAdded}
+          initialName={lastSearchTerm}
+        />
+      )}
     </>
   );
 }
