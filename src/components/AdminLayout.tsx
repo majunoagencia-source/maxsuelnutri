@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Users, MessageSquare, UtensilsCrossed, Video, Trophy,
   Apple, Bot, BarChart3, Megaphone, FileText, ChevronLeft, ChevronRight,
-  Shield, ArrowLeft, Settings, ClipboardList, LogOut
+  Shield, ArrowLeft, Settings, ClipboardList, LogOut, Package
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
