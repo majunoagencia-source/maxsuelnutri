@@ -93,6 +93,7 @@ const App = () => (
             <Route path="/admin/logs" element={<ProtectedRoute adminOnly><AdminLayout><AdminLogs /></AdminLayout></ProtectedRoute>} />
             <Route path="/admin/settings" element={<ProtectedRoute adminOnly><AdminLayout><AdminSettings /></AdminLayout></ProtectedRoute>} />
             <Route path="/admin/food-requests" element={<ProtectedRoute adminOnly><AdminLayout><AdminFoodRequests /></AdminLayout></ProtectedRoute>} />
+            <Route path="/admin/user-foods" element={<ProtectedRoute adminOnly><AdminLayout><AdminUserFoods /></AdminLayout></ProtectedRoute>} />
 
             <Route path="/communy" element={<Navigate to="/community" replace />} />
             <Route path="/comunidade" element={<Navigate to="/community" replace />} />
