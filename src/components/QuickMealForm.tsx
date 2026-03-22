@@ -423,6 +423,21 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
           )}
         </DialogContent>
       </Dialog>
+
+      {showRecipeBuilder && (
+        <RecipeBuilder
+          onClose={() => setShowRecipeBuilder(false)}
+          onSaved={onMealAdded}
+          initialName={lastSearchTerm}
+        />
+      )}
+      {showFoodForm && (
+        <RegisterFoodForm
+          onClose={() => setShowFoodForm(false)}
+          onSaved={onMealAdded}
+          initialName={lastSearchTerm}
+        />
+      )}
     </>
   );
 }
