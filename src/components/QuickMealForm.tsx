@@ -104,8 +104,9 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
   // Search Supabase with debounce
   const searchFoods = useCallback(async (query: string) => {
     const q = query.trim();
-    if (q.length < 2) { setSuggestions([]); setSearching(false); return; }
+    if (q.length < 2) { setSuggestions([]); setSearching(false); setNoResults(false); return; }
     setSearching(true);
+    setNoResults(false);
     try {
       const { data, error } = await supabase
         .from("foods")
@@ -113,9 +114,8 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
         .ilike("name", `%${q}%`)
         .limit(20);
 
-      if (error || !data) { setSuggestions([]); return; }
+      if (error || !data) { setSuggestions([]); setNoResults(true); return; }
 
-      // Smart sort: exact > starts with > contains
       const lower = q.toLowerCase();
       const sorted = data.sort((a, b) => {
         const aName = a.name.toLowerCase();
@@ -130,12 +130,21 @@ export function QuickMealForm({ onMealAdded }: { onMealAdded?: () => void }) {
       });
 
       setSuggestions(sorted);
+      setLastSearchTerm(q);
+      if (sorted.length === 0) {
+        setNoResults(true);
+        // Log search miss
+        if (user) {
+          supabase.from("search_misses" as any).insert({ user_id: user.id, search_term: q } as any).then(() => {});
+        }
+      }
     } catch {
       setSuggestions([]);
+      setNoResults(true);
     } finally {
       setSearching(false);
     }
-  }, []);
+  }, [user]);
 
   const handleNameChange = useCallback((id: string, value: string) => {
     setIngredients(p => p.map(i => i.id === id ? { ...i, name: value, matchedFood: null } : i));
