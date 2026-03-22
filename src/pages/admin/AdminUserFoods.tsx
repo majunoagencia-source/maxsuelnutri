@@ -41,10 +41,7 @@ export default function AdminUserFoods() {
       carbs_per_100g: item.carbs_per_100g,
       fat_per_100g: item.fat_per_100g,
       fiber_per_100g: item.fiber_per_100g,
-      food_type: item.food_type,
-      confidence_score: 4,
-      source: "user",
-    });
+    } as any);
     await supabase.from("user_foods").update({ status: "published" } as any).eq("id", item.id);
     await logAdminAction("approve_user_food", "user_food", item.id);
     toast({ title: "✅ Alimento aprovado e publicado!" });
