@@ -15,13 +15,8 @@ import { ShareToFeedButton } from "@/components/ShareToFeedButton";
 import { compressImage } from "@/lib/imageCompression";
 import { MealShareCard } from "@/components/meal/MealShareCard";
 import { RecipeBuilder } from "@/components/RecipeBuilder";
-import { RegisterFoodForm } from "@/components/RegisterFoodForm";
-import { Badge } from "@/components/ui/badge";
-import { MacroPieChart } from "@/components/charts/MacroPieChart";
-import { MacroBarChart } from "@/components/charts/MacroBarChart";
-import { ShareToFeedButton } from "@/components/ShareToFeedButton";
-import { compressImage } from "@/lib/imageCompression";
-import { MealShareCard } from "@/components/meal/MealShareCard";
+
+
 
 const mealTypeLabels: Record<string, string> = {
   breakfast: "☕ Café da manhã", lunch: "🍛 Almoço", dinner: "🍽️ Jantar", snack: "🍎 Lanche",
