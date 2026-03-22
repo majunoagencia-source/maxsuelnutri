@@ -55,8 +55,8 @@ export default function AdminUserFoods() {
     load();
   };
 
-  const reject = async (table: string, id: string, notes: string) => {
-    await supabase.from(table).update({ status: "rejected", admin_notes: notes || "Não aprovado" } as any).eq("id", id);
+  const reject = async (table: "user_foods" | "user_recipes", id: string, notes: string) => {
+    await (supabase.from(table as any) as any).update({ status: "rejected", admin_notes: notes || "Não aprovado" }).eq("id", id);
     await logAdminAction(`reject_${table}`, table, id);
     toast({ title: "Rejeitado" });
     load();
