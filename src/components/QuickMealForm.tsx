@@ -15,7 +15,7 @@ import { ShareToFeedButton } from "@/components/ShareToFeedButton";
 import { compressImage } from "@/lib/imageCompression";
 import { MealShareCard } from "@/components/meal/MealShareCard";
 import { RecipeBuilder } from "@/components/RecipeBuilder";
-
+import { RegisterFoodForm } from "@/components/RegisterFoodForm";
 
 
 const mealTypeLabels: Record<string, string> = {
