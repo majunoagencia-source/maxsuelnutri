@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Download, Share2, Camera, ImagePlus, X, Loader2 } from "lucide-react";
-import { compressImage } from "@/lib/imageCompression";
+import { cropImageToSquare } from "@/lib/imageCompression";
 import html2canvas from "html2canvas";
 
 export interface ShareableMetric {
@@ -68,7 +68,7 @@ export function ShareableCard({
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const compressed = await compressImage(file, 1080, 1080, 0.85);
+      const compressed = await cropImageToSquare(file, 1400, 0.92);
       setPhoto(URL.createObjectURL(compressed));
     } catch {
       setPhoto(URL.createObjectURL(file));
@@ -81,7 +81,7 @@ export function ShareableCard({
     setGenerating(true);
     try {
       const canvas = await html2canvas(cardRef.current, {
-        scale: 2,
+        scale: Math.max(3, window.devicePixelRatio || 1),
         useCORS: true,
         backgroundColor: null,
         logging: false,
@@ -170,7 +170,7 @@ export function ShareableCard({
             <div className="relative w-full aspect-square overflow-hidden rounded-xl bg-muted/20">
               <img
                 src={photo}
-                alt=""
+                alt="Foto do usuário para o card compartilhável"
                 className="absolute inset-0 w-full h-full object-cover rounded-xl"
                 crossOrigin="anonymous"
               />
