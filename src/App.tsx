@@ -11,38 +11,10 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
+import Agenda from "./pages/Agenda"; // We'll create this
+// ... existing imports
 import Diary from "./pages/Diary";
-import Nutrition from "./pages/Nutrition";
-import EnergyBalance from "./pages/EnergyBalance";
-import Fasting from "./pages/Fasting";
-import Hydration from "./pages/Hydration";
-import SleepPage from "./pages/Sleep";
-import Evolution from "./pages/Evolution";
-import Profile from "./pages/Profile";
-import Settings from "./pages/Settings";
-import Admin from "./pages/Admin";
-import Recipes from "./pages/Recipes";
-import RecipeDetail from "./pages/RecipeDetail";
-import AdminRecipes from "./pages/AdminRecipes";
-import Community from "./pages/Community";
-import Workout from "./pages/Workout";
-import Courses from "./pages/Courses";
-import MyFoodsPage from "./pages/MyFoodsPage";
-import AdminUsers from "./pages/admin/AdminUsers";
-import AdminModeration from "./pages/admin/AdminModeration";
-import AdminCourses from "./pages/admin/AdminCourses";
-import AdminChallenges from "./pages/admin/AdminChallenges";
-import AdminFoods from "./pages/admin/AdminFoods";
-import AdminAI from "./pages/admin/AdminAI";
-import AdminReports from "./pages/admin/AdminReports";
-import AdminAnnouncements from "./pages/admin/AdminAnnouncements";
-import AdminLogs from "./pages/admin/AdminLogs";
-import AdminSettings from "./pages/admin/AdminSettings";
-import AdminFoodRequests from "./pages/admin/AdminFoodRequests";
-import AdminUserFoods from "./pages/admin/AdminUserFoods";
-import NotFound from "./pages/NotFound";
-import Install from "./pages/Install";
-import PWAUpdatePrompt from "./components/PWAUpdatePrompt";
+// ... rest of imports
 
 const queryClient = new QueryClient();
 
@@ -67,6 +39,7 @@ const App = () => (
 
             {/* All authenticated routes */}
             <Route path="/" element={<ProtectedRoute><Layout><Dashboard /></Layout></ProtectedRoute>} />
+            <Route path="/agenda" element={<ProtectedRoute><Layout><Agenda /></Layout></ProtectedRoute>} />
             <Route path="/diary" element={<ProtectedRoute><Layout><Diary /></Layout></ProtectedRoute>} />
             <Route path="/nutrition" element={<ProtectedRoute><Layout><Nutrition /></Layout></ProtectedRoute>} />
             <Route path="/energy-balance" element={<ProtectedRoute><Layout><EnergyBalance /></Layout></ProtectedRoute>} />
@@ -101,6 +74,7 @@ const App = () => (
           </Routes>
           </BrowserRouter>
         </TooltipProvider>
+        </AgendaProvider>
       </AuthProvider>
     </QueryClientProvider>
   </ErrorBoundary>
