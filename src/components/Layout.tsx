@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, BookOpen, TrendingUp, User, Shield, Users, GraduationCap, LogOut, Settings, UtensilsCrossed } from "lucide-react";
+import { LayoutDashboard, BookOpen, TrendingUp, User, Shield, Users, GraduationCap, LogOut, Settings, UtensilsCrossed, CalendarDays } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserPlan } from "@/hooks/useUserPlan";
 import { useAutoDarkMode } from "@/components/AutoDarkMode";
@@ -9,6 +9,7 @@ const allNavItems = [
   { to: "/", icon: LayoutDashboard, label: "Dashboard" },
   { to: "/courses", icon: GraduationCap, label: "Aulas" },
   { to: "/recipes", icon: UtensilsCrossed, label: "Receitas" },
+  { to: "/agenda", icon: CalendarDays, label: "Agenda" },
   { to: "/diary", icon: BookOpen, label: "Diário" },
   { to: "/community", icon: Users, label: "Comunidade" },
   { to: "/evolution", icon: TrendingUp, label: "Evolução" },
@@ -37,8 +38,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const mobileItems = [
     allNavItems[0], // Dashboard
     allNavItems[1], // Aulas
+    allNavItems[3], // Agenda
     allNavItems[2], // Receitas
-    allNavItems[4], // Comunidade
     { to: "/profile", icon: User, label: "Perfil" },
   ];
 
@@ -112,8 +113,6 @@ export function Layout({ children }: { children: ReactNode }) {
           );
         })}
       </nav>
-
-      
     </div>
   );
 }
