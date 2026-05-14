@@ -83,9 +83,9 @@ export default function Agenda() {
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-lg font-bold">Agenda</CardTitle>
               <div className="flex gap-1">
-                <Button variant="outline" size="xs" onClick={() => setView("day")} className={view === "day" ? "bg-secondary" : ""}>Dia</Button>
-                <Button variant="outline" size="xs" onClick={() => setView("week")} className={view === "week" ? "bg-secondary" : ""}>Semana</Button>
-                <Button variant="outline" size="xs" onClick={() => setView("month")} className={view === "month" ? "bg-secondary" : ""}>Mês</Button>
+                <Button variant="outline" size="sm" onClick={() => setView("day")} className={view === "day" ? "bg-secondary" : ""}>Dia</Button>
+                <Button variant="outline" size="sm" onClick={() => setView("week")} className={view === "week" ? "bg-secondary" : ""}>Semana</Button>
+                <Button variant="outline" size="sm" onClick={() => setView("month")} className={view === "month" ? "bg-secondary" : ""}>Mês</Button>
               </div>
             </CardHeader>
             <CardContent className="h-[400px] flex items-center justify-center text-muted-foreground italic">

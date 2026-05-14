@@ -1,12 +1,9 @@
 import { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, BookOpen, TrendingUp, User, Shield, Users, GraduationCap, LogOut, Settings, UtensilsCrossed } from "lucide-react";
+import { LayoutDashboard, BookOpen, TrendingUp, User, Shield, Users, GraduationCap, LogOut, Settings, UtensilsCrossed, CalendarDays } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserPlan } from "@/hooks/useUserPlan";
 import { useAutoDarkMode } from "@/components/AutoDarkMode";
-
-import { LayoutDashboard, BookOpen, TrendingUp, User, Shield, Users, GraduationCap, LogOut, Settings, UtensilsCrossed, CalendarDays } from "lucide-react";
-// ... existing imports
 
 const allNavItems = [
   { to: "/", icon: LayoutDashboard, label: "Dashboard" },
@@ -116,8 +113,6 @@ export function Layout({ children }: { children: ReactNode }) {
           );
         })}
       </nav>
-
-      
     </div>
   );
 }
