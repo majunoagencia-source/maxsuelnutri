@@ -74,6 +74,202 @@ export type Database = {
         }
         Relationships: []
       }
+      agenda_events: {
+        Row: {
+          color: string | null
+          completed: boolean
+          created_at: string
+          description: string | null
+          end_time: string
+          id: string
+          reminder_minutes: number | null
+          start_time: string
+          tag_id: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          color?: string | null
+          completed?: boolean
+          created_at?: string
+          description?: string | null
+          end_time: string
+          id?: string
+          reminder_minutes?: number | null
+          start_time: string
+          tag_id?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          color?: string | null
+          completed?: boolean
+          created_at?: string
+          description?: string | null
+          end_time?: string
+          id?: string
+          reminder_minutes?: number | null
+          start_time?: string
+          tag_id?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agenda_events_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "agenda_tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agenda_finances: {
+        Row: {
+          amount: number
+          created_at: string
+          entry_date: string
+          id: string
+          observation: string | null
+          source: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          entry_date?: string
+          id?: string
+          observation?: string | null
+          source?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          entry_date?: string
+          id?: string
+          observation?: string | null
+          source?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      agenda_focus: {
+        Row: {
+          completed: boolean
+          created_at: string
+          focus_date: string
+          id: string
+          priority: number | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          completed?: boolean
+          created_at?: string
+          focus_date?: string
+          id?: string
+          priority?: number | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          completed?: boolean
+          created_at?: string
+          focus_date?: string
+          id?: string
+          priority?: number | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      agenda_goals: {
+        Row: {
+          completed: boolean
+          created_at: string
+          deadline: string | null
+          id: string
+          tag_id: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          completed?: boolean
+          created_at?: string
+          deadline?: string | null
+          id?: string
+          tag_id?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          completed?: boolean
+          created_at?: string
+          deadline?: string | null
+          id?: string
+          tag_id?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agenda_goals_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "agenda_tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agenda_settings: {
+        Row: {
+          church_tithing_percent: number
+          personal_tithing_percent: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          church_tithing_percent?: number
+          personal_tithing_percent?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          church_tithing_percent?: number
+          personal_tithing_percent?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      agenda_tags: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          name: string
+          user_id: string
+        }
+        Insert: {
+          color: string
+          created_at?: string
+          id?: string
+          name: string
+          user_id: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       announcements: {
         Row: {
           active: boolean
@@ -2160,6 +2356,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      seed_default_agenda_tags: {
+        Args: { target_user_id: string }
+        Returns: undefined
       }
     }
     Enums: {
