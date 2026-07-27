@@ -698,15 +698,22 @@ export type Database = {
           cover_wide_type: string
           cover_wide_url: string | null
           created_at: string
+          currency: string | null
           description: string | null
+          featured: boolean | null
           full_description: string | null
           id: string
+          instructor_id: string | null
           instructor_name: string | null
+          level: string | null
           overlay_gradient_strength: number
           overlay_opacity: number
           position: number
+          price: number | null
           published: boolean
+          short_description: string | null
           slug: string | null
+          status: string | null
           title: string
           updated_at: string | null
         }
@@ -718,15 +725,22 @@ export type Database = {
           cover_wide_type?: string
           cover_wide_url?: string | null
           created_at?: string
+          currency?: string | null
           description?: string | null
+          featured?: boolean | null
           full_description?: string | null
           id?: string
+          instructor_id?: string | null
           instructor_name?: string | null
+          level?: string | null
           overlay_gradient_strength?: number
           overlay_opacity?: number
           position?: number
+          price?: number | null
           published?: boolean
+          short_description?: string | null
           slug?: string | null
+          status?: string | null
           title: string
           updated_at?: string | null
         }
@@ -738,15 +752,22 @@ export type Database = {
           cover_wide_type?: string
           cover_wide_url?: string | null
           created_at?: string
+          currency?: string | null
           description?: string | null
+          featured?: boolean | null
           full_description?: string | null
           id?: string
+          instructor_id?: string | null
           instructor_name?: string | null
+          level?: string | null
           overlay_gradient_strength?: number
           overlay_opacity?: number
           position?: number
+          price?: number | null
           published?: boolean
+          short_description?: string | null
           slug?: string | null
+          status?: string | null
           title?: string
           updated_at?: string | null
         }
@@ -793,18 +814,21 @@ export type Database = {
           course_id: string
           created_at: string
           id: string
+          status: string | null
           user_id: string
         }
         Insert: {
           course_id: string
           created_at?: string
           id?: string
+          status?: string | null
           user_id: string
         }
         Update: {
           course_id?: string
           created_at?: string
           id?: string
+          status?: string | null
           user_id?: string
         }
         Relationships: [
@@ -991,6 +1015,51 @@ export type Database = {
         }
         Relationships: []
       }
+      instructors: {
+        Row: {
+          approved: boolean | null
+          avatar_url: string | null
+          bio: string | null
+          cover_url: string | null
+          created_at: string
+          featured: boolean | null
+          id: string
+          name: string
+          related_chef_id: string | null
+          specialty: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          approved?: boolean | null
+          avatar_url?: string | null
+          bio?: string | null
+          cover_url?: string | null
+          created_at?: string
+          featured?: boolean | null
+          id?: string
+          name: string
+          related_chef_id?: string | null
+          specialty?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          approved?: boolean | null
+          avatar_url?: string | null
+          bio?: string | null
+          cover_url?: string | null
+          created_at?: string
+          featured?: boolean | null
+          id?: string
+          name?: string
+          related_chef_id?: string | null
+          specialty?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       jobs: {
         Row: {
           category: string
@@ -1147,6 +1216,7 @@ export type Database = {
           completed_at: string | null
           id: string
           lesson_id: string
+          updated_at: string | null
           user_id: string
         }
         Insert: {
@@ -1154,6 +1224,7 @@ export type Database = {
           completed_at?: string | null
           id?: string
           lesson_id: string
+          updated_at?: string | null
           user_id: string
         }
         Update: {
@@ -1161,6 +1232,7 @@ export type Database = {
           completed_at?: string | null
           id?: string
           lesson_id?: string
+          updated_at?: string | null
           user_id?: string
         }
         Relationships: [
@@ -1505,15 +1577,19 @@ export type Database = {
       }
       posts: {
         Row: {
+          author_id: string | null
           category: string
           chef_id: string | null
           content: string | null
           created_at: string
+          editorial_category: string | null
           excerpt: string | null
           featured: boolean
           id: string
           image_url: string | null
           published: boolean
+          reading_time_minutes: number | null
+          related_chef_id: string | null
           slug: string | null
           status: string
           tags: string[] | null
@@ -1522,15 +1598,19 @@ export type Database = {
           views: number
         }
         Insert: {
+          author_id?: string | null
           category?: string
           chef_id?: string | null
           content?: string | null
           created_at?: string
+          editorial_category?: string | null
           excerpt?: string | null
           featured?: boolean
           id?: string
           image_url?: string | null
           published?: boolean
+          reading_time_minutes?: number | null
+          related_chef_id?: string | null
           slug?: string | null
           status?: string
           tags?: string[] | null
@@ -1539,15 +1619,19 @@ export type Database = {
           views?: number
         }
         Update: {
+          author_id?: string | null
           category?: string
           chef_id?: string | null
           content?: string | null
           created_at?: string
+          editorial_category?: string | null
           excerpt?: string | null
           featured?: boolean
           id?: string
           image_url?: string | null
           published?: boolean
+          reading_time_minutes?: number | null
+          related_chef_id?: string | null
           slug?: string | null
           status?: string
           tags?: string[] | null
